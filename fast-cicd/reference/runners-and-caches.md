@@ -50,6 +50,8 @@ how many runner-minutes stayed unused.
 
 - Check that all runners really work before you count on them. In one run with more
   runners, ready jobs waited while runners were free, and the run was not faster (KI-42).
+- A runner on your own machine must come back by itself after a restart. Restart once on purpose and
+  see it online before you rely on it (KI-68).
 - The longest job is the floor of any schedule.
 - All runners of one computer share its network and disk, and every job adds a checkout, an install
   and artifact transfers. In one measured setup a pipeline rebuilt with more jobs was not faster in

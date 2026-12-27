@@ -13,9 +13,9 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | --- | --- |
 | Wrong green | 29 |
 | Slow for a reason nobody had looked for | 16 |
-| Runners, containers, concurrency | 17 |
+| Runners, containers, concurrency | 18 |
 | Measuring and estimating | 5 |
-| Total | 67 |
+| Total | 68 |
 
 ## Wrong green
 
@@ -93,6 +93,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-65 | An action referenced by a version tag runs malicious code and prints secrets into logs ([tj-actions/changed-files](https://github.com/advisories/GHSA-mrrh-fwg8-r2c3)) | The tag was moved to another commit | Pin every action to a full commit id; images by digest | `audit.mjs` rule `unpinned-action` |
 | KI-66 | Text from a pull request (its title) is run as code by a workflow with a writing token ([Nx](https://nx.dev/blog/s1ngularity-postmortem)) | `pull_request_target`, a value expanded into a script, a token that can write | No `pull_request_target` for code or text of a fork; pass outside values through `env`, never by expansion into `run`; read-only token; a person approves each release | `audit.mjs` warning `pull_request_target`, rule `no-permissions`; rule |
 | KI-67 | A script that CI downloads and runs was changed and sends the job's environment elsewhere ([Codecov](https://about.codecov.io/security-update/)) | Nothing compares the download with a known checksum | Compare a download with a published checksum before running it; prefer tools in a pinned image | rule |
+| KI-68 | Jobs stay queued although no other run is active | The machine was restarted and the runner did not come back, because its autostart was switched off | Restart the machine once on purpose and see the runner online by itself before you rely on it or on any wait you measure | rule, `reference/runners-and-caches.md` |
 
 ## Measuring and estimating
 
