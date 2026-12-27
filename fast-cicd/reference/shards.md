@@ -50,6 +50,10 @@ is a green run (KI-17). The gate must wait for this job.
 - A short job in place of a whole suite (only the tests that read the changed files) is a lane, see
   `lanes.md`. Generate its list from the sources and keep it true with a test. Tests that relied on
   others running before them can show it now (KI-22).
+- Two groups of tests in one job: run them side by side with `tasks.mjs`, not with `&` and `wait`
+  (KI-68), each with its own database. First run each group alone against an empty one (KI-22).
+- Browser tests that wait for a quiet network can hang until their time limit on a busy machine. Wait
+  for something visible on the page instead.
 
 ## What may move to the scheduled run
 

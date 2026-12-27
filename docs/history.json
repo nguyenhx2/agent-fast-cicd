@@ -1356,6 +1356,34 @@
    "used_in": [
     "KI-46"
    ]
+  },
+  {
+   "id": "H-095",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "Ctrl+C does nothing in a background test",
+   "what": "Two test groups ran side by side in one job, one of them started with &. A test that sends SIGINT to a program and expects it to stop always failed there and passed in the foreground.",
+   "why": "A shell without job control ignores SIGINT for background commands, and every program below inherits that.",
+   "fix": "Restore the signal where the test starts the program, or keep that group in the foreground. Tasks started by tasks.mjs get the usual signals.",
+   "sure": "Seen in a real pipeline and reproduced in a Linux container, with and without tasks.mjs.",
+   "links": [],
+   "used_in": [
+    "KI-68"
+   ]
+  },
+  {
+   "id": "H-096",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "A test needs what another group left in the database",
+   "what": "A test counted the entries of a shared list. When two groups started together, the list was shorter and the test failed.",
+   "why": "It had passed only because the other group always ran before it in the same database service.",
+   "fix": "Let the test set up what it counts. Run the second group alone against an empty database before you run both side by side.",
+   "sure": "Seen in a real pipeline.",
+   "links": [],
+   "used_in": [
+    "KI-22"
+   ]
   }
  ]
 }

@@ -10,10 +10,10 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 30 |
 | [Slow pipelines](#slow-pipelines) | 25 |
 | [Runners and caches](#runners-and-caches) | 17 |
-| [Tests](#tests) | 8 |
+| [Tests](#tests) | 10 |
 | [Deploy and release](#deploy-and-release) | 8 |
 | [Measuring](#measuring) | 6 |
-| Total | 94 |
+| Total | 96 |
 
 ## A pipeline that ends green wrongly
 
@@ -641,6 +641,22 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: New files have no recorded time, times change between runs, and one long file cannot be divided.
 - What fixed it: Refresh the times, and split the longest file.
 - How sure: Documented by the linked article. In its example a file of 5 minutes sets the limit for two parts and for three. (H-070, public report; rules: KI-39; <https://support.circleci.com/en/articles/15090953-i-have-split-my-tests-by-timing-but-why-is-the-split-not-even>)
+
+<a id="h-095"></a>
+### Ctrl+C does nothing in a background test
+
+- What happened: Two test groups ran side by side in one job, one of them started with &. A test that sends SIGINT to a program and expects it to stop always failed there and passed in the foreground.
+- Why: A shell without job control ignores SIGINT for background commands, and every program below inherits that.
+- What fixed it: Restore the signal where the test starts the program, or keep that group in the foreground. Tasks started by tasks.mjs get the usual signals.
+- How sure: Seen in a real pipeline and reproduced in a Linux container, with and without tasks.mjs. (H-095, multi-runner setup; rules: KI-68)
+
+<a id="h-096"></a>
+### A test needs what another group left in the database
+
+- What happened: A test counted the entries of a shared list. When two groups started together, the list was shorter and the test failed.
+- Why: It had passed only because the other group always ran before it in the same database service.
+- What fixed it: Let the test set up what it counts. Run the second group alone against an empty database before you run both side by side.
+- How sure: Seen in a real pipeline. (H-096, multi-runner setup; rules: KI-22)
 
 ## Deploy and release
 

@@ -13,9 +13,9 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | --- | --- |
 | Wrong green | 29 |
 | Slow for a reason nobody had looked for | 17 |
-| Runners, containers, concurrency | 17 |
+| Runners, containers, concurrency | 18 |
 | Measuring and estimating | 5 |
-| Total | 68 |
+| Total | 69 |
 
 ## Wrong green
 
@@ -45,7 +45,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-19 | A verdict taken from the scanner's JSON report misses findings | Severity names in the report do not map one to one onto the command-line filter | Let the scanner decide with its own exit code; a second pass writes the report | rule, `reference/scans.md` |
 | KI-20 | An isolation test suite passes against a database whose protection is off | Nobody checked that the suite can fail | Negative control: switch the protection off, the suite must fail; restore; run again | rule, `reference/review.md` |
 | KI-21 | A failed step hides a later one | Steps of the first job depend on each other | Independent steps carry `if: ${{ !cancelled() }}`, so a failed plan does not skip the secret scan | `templates/ci.yml` |
-| KI-22 | A short job in place of a whole suite shows for the first time that tests depend on others running before them | The tests rely on files that ran before them | Expect it when a short job replaces a whole suite; fix the tests, keep the full suite in the weekly run | rule, `reference/shards.md` |
+| KI-22 | Tests fail for the first time when a short job replaces a whole suite, or when two groups run side by side | The tests rely on files or data that other tests left before them | Let each test set up what it needs. Before you run two groups side by side, run each one alone against an empty database: what fails there fails side by side too. Keep the full suite in the weekly run | rule, `reference/shards.md` |
 | KI-23 | With everything in one job, a part that was skipped by its `if:` or failed under `continue-on-error` leaves the job green | A job has no notion of "selected but not run"; `conclusion` hides a failure under `continue-on-error` | The last step runs with `if: always()`, reads the `outcome` of every step from `toJSON(steps)` and judges it against the plan. Every step before it has an id. What must be there comes from the configuration (`always`, `parts`), never from the workflow that is judged. The job itself is the required check, because a cancelled job may not reach its last step | `gate.mjs` (form `steps`), `audit.mjs`, tests/steps.test.mjs |
 | KI-24 | A script that switches the work tree to the commit of the run cannot vouch for itself | It comes from whatever the work tree held before | A step written in the workflow itself compares HEAD with the commit of the run before anything is judged | `templates/ci-single-runner.yml`, tests/steps.test.mjs |
 | KI-25 | A wrapper reports success for a tool that failed | A later command (an `echo`) replaced the exit code | Take the verdict from the tool's own exit code, and check that the files it should have written exist | rule; `scan.mjs` |
@@ -94,6 +94,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-65 | An action referenced by a version tag runs malicious code and prints secrets into logs ([tj-actions/changed-files](https://github.com/advisories/GHSA-mrrh-fwg8-r2c3)) | The tag was moved to another commit | Pin every action to a full commit id; images by digest | `audit.mjs` rule `unpinned-action` |
 | KI-66 | Text from a pull request (its title) is run as code by a workflow with a writing token ([Nx](https://nx.dev/blog/s1ngularity-postmortem)) | `pull_request_target`, a value expanded into a script, a token that can write | No `pull_request_target` for code or text of a fork; pass outside values through `env`, never by expansion into `run`; read-only token; a person approves each release | `audit.mjs` warning `pull_request_target`, rule `no-permissions`; rule |
 | KI-67 | A script that CI downloads and runs was changed and sends the job's environment elsewhere ([Codecov](https://about.codecov.io/security-update/)) | Nothing compares the download with a known checksum | Compare a download with a published checksum before running it; prefer tools in a pinned image | rule |
+| KI-68 | A test that stops a program with Ctrl+C (SIGINT) passes alone and always fails in the job; it looks flaky | A script starts it with `&`. A shell without job control sets SIGINT to "ignore" for background commands, and every program below inherits that | Run commands side by side with `tasks.mjs`, which starts them with the usual signals. Otherwise keep that group in the foreground | `tasks.mjs`, tests/tasks.test.mjs |
 
 ## Measuring and estimating
 
