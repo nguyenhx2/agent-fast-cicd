@@ -1494,6 +1494,20 @@
    "sure": "Seen in a real pipeline.",
    "links": [],
    "used_in": []
+  },
+  {
+   "id": "H-105",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "Real failures taken for a broken environment",
+   "what": "A local test run ended with 20 failures and errors. All of them were put down to the environment. Three were real, and CI found them 25 minutes later.",
+   "why": "Most of them were false: two test processes shared one database. A local database that is never reset gives false failures as well.",
+   "fix": "List the names of all failed tests and run them alone on a fresh database. Only what passes there may be called a fault of the environment.",
+   "sure": "Seen in a real pipeline.",
+   "links": [],
+   "used_in": [
+    "KI-69"
+   ]
   }
  ]
 }

@@ -10,10 +10,10 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 31 |
 | [Slow pipelines](#slow-pipelines) | 28 |
 | [Runners and caches](#runners-and-caches) | 19 |
-| [Tests](#tests) | 11 |
+| [Tests](#tests) | 12 |
 | [Deploy and release](#deploy-and-release) | 9 |
 | [Measuring](#measuring) | 6 |
-| Total | 104 |
+| Total | 105 |
 
 ## A pipeline that ends green wrongly
 
@@ -713,6 +713,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: The parts are divided by duration, so a new file can give other files new neighbours. The new test changed rows that it had not made.
 - What fixed it: Let a test change only its own rows and clean up after itself. Running just the two files in the order of the red part on a fresh database showed the cause in one minute.
 - How sure: Seen in a real pipeline and reproduced. (H-100, multi-runner setup; rules: KI-22)
+
+<a id="h-105"></a>
+### Real failures taken for a broken environment
+
+- What happened: A local test run ended with 20 failures and errors. All of them were put down to the environment. Three were real, and CI found them 25 minutes later.
+- Why: Most of them were false: two test processes shared one database. A local database that is never reset gives false failures as well.
+- What fixed it: List the names of all failed tests and run them alone on a fresh database. Only what passes there may be called a fault of the environment.
+- How sure: Seen in a real pipeline. (H-105, multi-runner setup; rules: KI-69)
 
 ## Deploy and release
 

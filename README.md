@@ -65,17 +65,17 @@ An example with a typical configuration:
 
 ## Scenarios covered
 
-The [case log](docs/HISTORY.md) holds 104 cases from real pipelines, tests and public incidents:
+The [case log](docs/HISTORY.md) holds 105 cases from real pipelines, tests and public incidents:
 
 | Topic | Cases | How the skill handles it |
 |---|---|---|
 | A pipeline passes wrongly | 31 | one gate, scans that prove what they read, an audit of the workflow |
 | Slow pipelines | 28 | measure, name the cause, run only what the change needs |
 | Runners and caches | 19 | no idle runner, no repeated downloads, nothing left over from earlier runs |
-| Tests | 11 | parts of equal length, and proof that each file ran once |
+| Tests | 12 | parts of equal length, and proof that each file ran once |
 | Deploy and release | 9 | approval, a commit that passed CI, the result read back |
 | Measuring | 6 | recorded times only; an estimate is never reported as a result |
-| Total | 104 | |
+| Total | 105 | |
 
 They led to 74 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 45 of them, and the rest are rules the agent follows. These are the most common ones.
 

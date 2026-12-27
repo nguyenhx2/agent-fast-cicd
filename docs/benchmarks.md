@@ -153,9 +153,10 @@ jobs in the order of the queue.
 
 Runner time counts jobs only. After each job a runner needed another 68 seconds until it was ready
 again (median of 158 restarts), because it takes one job and then starts fresh. For a run of 21 jobs
-that adds about 24 minutes. With a full clean-up in place of the restart it was 8 to 14 seconds in one
-run, but that run was not faster: 38.3 minutes and 188 minutes of runner time, with more tests than
-before and other heavy work on the machine.
+that adds about 24 minutes. With a full clean-up in place of the restart it was 8 to 14 seconds. Two
+green runs after that change took 38.3 and 35.8 minutes until the last job ended, with 188 and 180
+minutes of runner time. They had more tests than before and other work on the machine, so a gain for
+the whole run is not proven.
 
 ## What did not help
 
