@@ -13,9 +13,9 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | --- | --- |
 | Wrong green | 30 |
 | Slow for a reason nobody had looked for | 19 |
-| Runners, containers, concurrency | 18 |
+| Runners, containers, concurrency | 19 |
 | Measuring and estimating | 5 |
-| Total | 72 |
+| Total | 73 |
 
 ## Wrong green
 
@@ -94,6 +94,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-61 | A trusted build or release reads a cache that unreviewed code could write ([TanStack](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem), [Ultralytics](https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/)) | A cache shared across that border, a package cache included. `permissions: contents: read` does not stop a cache write | Share only what jobs cannot write: tools in the image, pinned images, read-only stores. No dependency cache for unreviewed code, no cache in a release workflow, no `pull_request_target` that runs code of a fork | rule, `reference/runners-and-caches.md`; `audit.mjs` warning `pull_request_target` |
 | KI-63 | A dev environment file in the checkout replaces the database credentials of the job | The scripts load that file in override mode | Refuse to run when it is present; generate throwaway credentials per run and mask them | rule |
 | KI-64 | A release script releases without being asked properly | It does not fail closed: no approval, no green gate for this commit, not the tip of the main branch, no named environment, or a selected service that depends on a migration that is not selected | All five are conditions, and the script refuses when one is missing | rule, `reference/cd.md`, `templates/deploy.yml` |
+| KI-49 | A deploy that uploads the source stops with a timeout or a reset connection | The archive is large, or the route to the platform loses packets. In one case an archive of 38 MB failed with every time limit, and one of 5 MB went through in 4 s once the route was a different one | Print the size of the archive before the upload and take large binaries from packages that the lock file pins. Check packet loss to the platform before you raise a time limit. A failed upload can still have created a deployment: ask the platform for its list before you send again | rule, `reference/cd.md` |
 | KI-65 | An action referenced by a version tag runs malicious code and prints secrets into logs ([tj-actions/changed-files](https://github.com/advisories/GHSA-mrrh-fwg8-r2c3)) | The tag was moved to another commit | Pin every action to a full commit id; images by digest | `audit.mjs` rule `unpinned-action` |
 | KI-66 | Text from a pull request (its title) is run as code by a workflow with a writing token ([Nx](https://nx.dev/blog/s1ngularity-postmortem)) | `pull_request_target`, a value expanded into a script, a token that can write | No `pull_request_target` for code or text of a fork; pass outside values through `env`, never by expansion into `run`; read-only token; a person approves each release | `audit.mjs` warning `pull_request_target`, rule `no-permissions`; rule |
 | KI-67 | A script that CI downloads and runs was changed and sends the job's environment elsewhere ([Codecov](https://about.codecov.io/security-update/)) | Nothing compares the download with a known checksum | Compare a download with a published checksum before running it; prefer tools in a pinned image | rule |

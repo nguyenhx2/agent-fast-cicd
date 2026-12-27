@@ -11,7 +11,8 @@ It prints, per run: wall time (the wait), runner-minutes (the compute), the queu
 first job, the most jobs that ran at once and the average (a peak of 6 with an average of 4 means
 the runners were not all used), and per job its three slowest steps. With `--plan plan.json` (the
 `needs` of the workflow) and `--runners N` it also reports when ready jobs waited while runners
-were free, and how many runner-minutes stayed unused. Timestamps do not tell the reason (KI-70).
+were free, and how many runner-minutes stayed unused. Timestamps do not tell the reason (KI-70); one
+possible reason is a runner that needs a minute to come back after each job (KI-48).
 Take green runs of the same kind of change. Note date, number of runs and what else the machines
 were doing.
 

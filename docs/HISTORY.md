@@ -11,9 +11,9 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | [Slow pipelines](#slow-pipelines) | 26 |
 | [Runners and caches](#runners-and-caches) | 18 |
 | [Tests](#tests) | 11 |
-| [Deploy and release](#deploy-and-release) | 8 |
+| [Deploy and release](#deploy-and-release) | 9 |
 | [Measuring](#measuring) | 6 |
-| Total | 100 |
+| Total | 101 |
 
 ## A pipeline that ends green wrongly
 
@@ -199,7 +199,7 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 
 - What happened: A step skipped by its condition leaves a job green, and so does a failure under continue-on-error.
 - What fixed it: Let the last step read the outcome of every step and compare it with the plan. A step that is skipped, missing, failed or run although it was left out must end red.
-- How sure: Tried on a local machine with made-up step results: all red. Not yet proven on a runner. (H-073, one-runner setup; rules: KI-18)
+- How sure: Tried on a runner: one step switched off and one failure under continue-on-error. The run was red and named both. (H-073, one-runner setup; rules: KI-18)
 
 <a id="h-077"></a>
 ### A failed check suppresses the secret scan
@@ -223,7 +223,7 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What happened: A scan step had been removed from the workflow. The last step did not miss it, and the run would have been green.
 - Why: The list to compare with came from the same file as the steps.
 - What fixed it: Give the script its own list. A step that is unknown, unnamed or missing makes the run red.
-- How sure: Found in review. (H-085, one-runner setup; rules: KI-23)
+- How sure: Found in review. Later tried on a runner: with required steps taken out of the workflow file the run was red and named each of them. (H-085, one-runner setup; rules: KI-23)
 
 <a id="h-086"></a>
 ### A red scheduled run is forgotten
@@ -247,7 +247,7 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What happened: All tests of this skill's draft passed. Reviewers still found pipelines built from it that end green wrongly.
 - Why: A required step could be removed unseen, a gate ending in || true was accepted, a task hid a failed first command, and a scan of zero files counted as clean. The fix for old build output then deleted whatever a task declared, files outside the repository included.
 - What fixed it: Take the list of what must be present from the configuration, and write a case that must end red for each gap. Delete output only after every declared path was checked.
-- How sure: Reproduced by tests of this repository on a local machine. The red cases of the one-job form are not proven on a runner. (H-091, tests of this repository; rules: KI-23, KI-27, KI-28, KI-29, KI-36, KI-64)
+- How sure: Reproduced by tests of this repository on a local machine. H-073 and H-085 have red cases of the one-job form on a runner. (H-091, tests of this repository; rules: KI-23, KI-27, KI-28, KI-29, KI-36, KI-64)
 
 <a id="h-098"></a>
 ### A flaky test was a real fault
@@ -756,14 +756,22 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: Count a merge only after the state of the pull request has been read and the commit is on the main branch. Report after that check, and hand the message over as a real file.
 - How sure: Seen once. The merge worked with a real file. (H-080, one-runner setup; rules: KI-26)
 
+<a id="h-101"></a>
+### A source upload fails on a bad route
+
+- What happened: A release that uploads the source archive failed every time with 38.1 MB, also with a limit of 15 minutes. With 4.8 MB it failed once more on the same route. Over another route the 4.8 MB took 4 s.
+- Why: The route to the platform lost 13% of the packets, and a large archive made it worse. The archive held 36 MB of font files that a package could supply.
+- What fixed it: Take the binaries from packages pinned by the lock file, and check packet loss before raising a limit. After an error ask the platform for its deployments: most failed uploads had created one, all marked as failed while the old version stayed live.
+- How sure: Measured on one machine on one day. The large archive was not tried over the other route. (H-101, one-runner setup; rules: KI-49)
+
 ## Measuring
 
 <a id="h-039"></a>
-### Not measured yet: small changes and red cases in one job
+### Small changes and red cases of the one-job form
 
-- What happened: Two things have no measurement for the form with a single job: changes to documents or web only, and the cases that must end red.
-- What fixed it: Open: both still have to be run on a runner.
-- How sure: Open: not tried yet. (H-039, one-runner setup)
+- What happened: For the form with a single job two things had no measurement at first: changes to documents or web only, and the cases that must end red.
+- What fixed it: Run them on the runner and plant each fault on purpose. Documents only took 37 s, a small web change 3 min 12 s, and every planted fault ended red without a record.
+- How sure: Measured, one run each. The list is in benchmarks.md. (H-039, one-runner setup)
 
 <a id="h-051"></a>
 ### A simulation from recorded job times can match

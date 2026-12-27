@@ -71,7 +71,11 @@ node ci/plan.mjs diff --base <commit of the last successful release> --config .g
 - Promoting an image removes the source upload and the second build.
 - A registry cache for the image build (`--cache-from`, `--cache-to`) on a builder that survives.
 - Large tracked assets make every source upload slow; an image that already holds them does not
-  upload them again.
+  upload them again. Print the size of the archive in the release plan, and take fonts, models and
+  other binaries from packages that the lock file pins. In one case that cut it from 38.1 to 4.8 MB.
+- An upload that times out: check packet loss to the platform first. A longer limit does not repair a
+  bad route. Ask the platform for its list of deployments before you send again, because the failed
+  upload can have created one (KI-49).
 
 Report a deploy change like any other: the wait and the runner-minutes, before and after, measured
 or estimated. This skill has no measured deploy times yet, so an expected gain is an estimate.

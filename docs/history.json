@@ -558,11 +558,11 @@
    "id": "H-039",
    "topic": "measuring",
    "source": "one-runner",
-   "title": "Not measured yet: small changes and red cases in one job",
-   "what": "Two things have no measurement for the form with a single job: changes to documents or web only, and the cases that must end red.",
+   "title": "Small changes and red cases of the one-job form",
+   "what": "For the form with a single job two things had no measurement at first: changes to documents or web only, and the cases that must end red.",
    "why": "",
-   "fix": "Open: both still have to be run on a runner.",
-   "sure": "Open: not tried yet.",
+   "fix": "Run them on the runner and plant each fault on purpose. Documents only took 37 s, a small web change 3 min 12 s, and every planted fault ended red without a record.",
+   "sure": "Measured, one run each. The list is in benchmarks.md.",
    "links": [],
    "used_in": []
   },
@@ -1051,7 +1051,7 @@
    "what": "A step skipped by its condition leaves a job green, and so does a failure under continue-on-error.",
    "why": "",
    "fix": "Let the last step read the outcome of every step and compare it with the plan. A step that is skipped, missing, failed or run although it was left out must end red.",
-   "sure": "Tried on a local machine with made-up step results: all red. Not yet proven on a runner.",
+   "sure": "Tried on a runner: one step switched off and one failure under continue-on-error. The run was red and named both.",
    "links": [],
    "used_in": [
     "KI-18"
@@ -1220,7 +1220,7 @@
    "what": "A scan step had been removed from the workflow. The last step did not miss it, and the run would have been green.",
    "why": "The list to compare with came from the same file as the steps.",
    "fix": "Give the script its own list. A step that is unknown, unnamed or missing makes the run red.",
-   "sure": "Found in review.",
+   "sure": "Found in review. Later tried on a runner: with required steps taken out of the workflow file the run was red and named each of them.",
    "links": [],
    "used_in": [
     "KI-23"
@@ -1304,7 +1304,7 @@
    "what": "All tests of this skill's draft passed. Reviewers still found pipelines built from it that end green wrongly.",
    "why": "A required step could be removed unseen, a gate ending in || true was accepted, a task hid a failed first command, and a scan of zero files counted as clean. The fix for old build output then deleted whatever a task declared, files outside the repository included.",
    "fix": "Take the list of what must be present from the configuration, and write a case that must end red for each gap. Delete output only after every declared path was checked.",
-   "sure": "Reproduced by tests of this repository on a local machine. The red cases of the one-job form are not proven on a runner.",
+   "sure": "Reproduced by tests of this repository on a local machine. H-073 and H-085 have red cases of the one-job form on a runner.",
    "links": [],
    "used_in": [
     "KI-23",
@@ -1439,6 +1439,20 @@
    "links": [],
    "used_in": [
     "KI-22"
+   ]
+  },
+  {
+   "id": "H-101",
+   "topic": "deploy-release",
+   "source": "one-runner",
+   "title": "A source upload fails on a bad route",
+   "what": "A release that uploads the source archive failed every time with 38.1 MB, also with a limit of 15 minutes. With 4.8 MB it failed once more on the same route. Over another route the 4.8 MB took 4 s.",
+   "why": "The route to the platform lost 13% of the packets, and a large archive made it worse. The archive held 36 MB of font files that a package could supply.",
+   "fix": "Take the binaries from packages pinned by the lock file, and check packet loss before raising a limit. After an error ask the platform for its deployments: most failed uploads had created one, all marked as failed while the old version stayed live.",
+   "sure": "Measured on one machine on one day. The large archive was not tried over the other route.",
+   "links": [],
+   "used_in": [
+    "KI-49"
    ]
   }
  ]
