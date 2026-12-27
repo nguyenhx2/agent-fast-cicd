@@ -1,11 +1,12 @@
 // tasks.mjs: the order follows the declarations, every failure is reported, and nothing ends green
 // that did not run.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { run } from "./helpers.mjs";
+import { cleanEnv, run, SCRIPTS } from "./helpers.mjs";
 
 // The program the tasks run: `node step.mjs <name> <action>...`. It uses no quotes and no spaces in
 // its arguments, so the same command line works in cmd.exe and in sh. Start and end of every step
@@ -363,4 +364,17 @@ test("--groups given twice does not select everything", async (t) => {
   const space = workspace(t);
   const result = await space.run(GROUPED, ["--groups", "web", "--groups", "api"]);
   assert.ok(result.code === 2 || !space.events().includes("docs-check start"), result.stdout);
+});
+
+// A shell without job control starts `command &` with SIGINT ignored, and every program below
+// inherits that. A test that stops a program with Ctrl+C then fails only in the background.
+test("a task gets Ctrl+C as usual, also when tasks.mjs itself runs behind &", { skip: process.platform === "win32" }, (t) => {
+  const { dir } = workspace(t);
+  writeFileSync(join(dir, "probe.sh"), "kill -INT $$\necho ignored\n");
+  writeFileSync(join(dir, "task.sh"), "sh probe.sh || echo stopped\n");
+  writeFileSync(join(dir, "tasks.json"), JSON.stringify({ tasks: [{ name: "probe", run: "sh task.sh" }] }));
+  const behind = (command) => spawnSync("sh", ["-c", `${command} & wait $!`], { cwd: dir, encoding: "utf8", env: cleanEnv({ KIT: join(SCRIPTS, "tasks.mjs") }) });
+  assert.match(behind("sh probe.sh").stdout, /ignored/, "the trap itself");
+  behind('node "$KIT" --config tasks.json --logs logs');
+  assert.equal(readFileSync(join(dir, "logs", "01-probe.log"), "utf8").trim(), "stopped");
 });
