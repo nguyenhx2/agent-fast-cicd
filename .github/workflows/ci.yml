@@ -1,0 +1,163 @@
+name: ci
+
+# This repository runs the pipeline its skill describes, with the scripts of the skill itself.
+# The workflow always starts; `plan` decides per job, `gate` is the one result to read.
+# Lanes: .github/fast-cicd.json. Tasks of a job: .github/fast-cicd.tasks.json.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Sunday 03:17 UTC: every job, whole history, nothing reused.
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = every job; auto = by changed files against main"
+        type: choice
+        options: [full, auto]
+        default: full
+
+permissions:
+  contents: read
+
+# A newer run of a branch replaces the older one, on main too: the next run on main compares with the
+# last commit that passed. Scheduled and manual runs have groups of their own.
+concurrency:
+  group: ci-${{ github.event_name == 'schedule' && 'schedule' || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # last passed run and passed trees; no other job holds it
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plan the jobs from the changed files
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAST_CICD_MODE: ${{ inputs.mode }}
+        run: node fast-cicd/scripts/plan.mjs
+      # Not skipped when the plan failed: without a range the whole history is scanned.
+      - name: Secret scan of the new commits
+        if: ${{ !cancelled() }}
+        env:
+          FAST_CICD_RANGE: ${{ steps.plan.outputs.range || '--all' }}
+        run: node fast-cicd/scripts/scan.mjs secrets --image ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+      - name: Conventional subjects, and no AI or bot as author, in the new commits
+        if: ${{ !cancelled() }}
+        env:
+          RANGE: ${{ steps.plan.outputs.range || '--all' }}
+        run: python3 -B tools/check_commits.py --range="$RANGE"
+      - name: Remove containers this job may have left
+        if: always()
+        run: node fast-cicd/scripts/scan.mjs cleanup
+
+  # Linux, on every change that touches the scripts or their tests. Docker with Linux containers is
+  # there, so the scans also run against the real, pinned scanner.
+  kit:
+    needs: plan
+    if: contains(needs.plan.outputs.run, ',kit,')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Tests of the kit
+        env:
+          FAST_CICD_TEST_DOCKER: "1"
+        run: node fast-cicd/scripts/tasks.mjs --groups kit
+      - name: Remove containers this job may have left
+        if: always()
+        run: node fast-cicd/scripts/scan.mjs cleanup
+
+  tools:
+    needs: plan
+    if: contains(needs.plan.outputs.run, ',tools,')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Tests of the timing script and of the repository tools
+        run: node fast-cicd/scripts/tasks.mjs --groups tools
+
+  # Windows and macOS, side by side, when the plan says that code changed that runs there.
+  other-os:
+    needs: plan
+    if: contains(needs.plan.outputs.run, ',other-os,')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Tests of the kit and of the Python scripts, side by side
+        run: node fast-cicd/scripts/tasks.mjs --groups kit,tools
+
+  docs:
+    needs: plan
+    if: contains(needs.plan.outputs.run, ',docs,')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Lanes, workflows, case log, figures, language versions, versions
+        run: node fast-cicd/scripts/tasks.mjs --groups docs
+
+  gate:
+    needs: [plan, kit, tools, other-os, docs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            fast-cicd/scripts
+      - name: Every selected job passed
+        id: gate
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node fast-cicd/scripts/gate.mjs --evidence fast-cicd-evidence.json
+      # Lets a later push of exactly this tree skip the jobs that passed here.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.gate.outputs.evidence }}
+          path: fast-cicd-evidence.json
+          retention-days: 14

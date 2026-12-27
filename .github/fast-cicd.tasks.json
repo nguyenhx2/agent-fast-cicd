@@ -1,0 +1,18 @@
+{
+  "tasks": [
+    { "name": "kit tests", "group": "kit", "run": "node --test" },
+    { "name": "timing script tests", "group": "tools", "run": "python -B -m unittest discover -s tests -p \"test_ci_times.py\"" },
+    { "name": "tool tests: history", "group": "tools", "run": "python -B -m unittest tests.test_tools.HistoryTest" },
+    { "name": "tool tests: language versions", "group": "tools", "run": "python -B -m unittest tests.test_tools.CheckDocsTest" },
+    { "name": "tool tests: release", "group": "tools", "run": "python -B -m unittest tests.test_tools.ReleaseTest" },
+    { "name": "tool tests: commits", "group": "tools", "run": "python -B -m unittest tests.test_tools.CheckCommitsTest" },
+    { "name": "lanes are sound", "group": "docs", "run": "node fast-cicd/scripts/plan.mjs check" },
+    { "name": "workflows cannot end green wrongly", "group": "docs", "run": "node fast-cicd/scripts/audit.mjs .github/workflows/ci.yml" },
+    { "name": "the template passes its own audit", "group": "docs", "run": "node fast-cicd/scripts/audit.mjs fast-cicd/templates/ci.yml --config fast-cicd/templates/fast-cicd.json" },
+    { "name": "release and deploy workflows keep the must-haves", "group": "docs", "run": "node fast-cicd/scripts/audit.mjs --gate none .github/workflows/release.yml fast-cicd/templates/deploy.yml" },
+    { "name": "case log matches its data file", "group": "docs", "run": "python -B tools/history.py --check" },
+    { "name": "figures match the data file", "group": "docs", "run": "python -B docs/assets/src/build_figures.py --check" },
+    { "name": "language versions in step", "group": "docs", "run": "python -B tools/check_docs.py" },
+    { "name": "versions and changelog agree", "group": "docs", "run": "python -B tools/release.py check" }
+  ]
+}

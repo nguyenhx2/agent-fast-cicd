@@ -1,0 +1,21 @@
+{
+  "workflow": "ci.yml",
+  "defaultBranch": "main",
+  "budgetMinutes": 5,
+  "jobs": {
+    "kit": { "inputs": ["fast-cicd/scripts/*.mjs", "fast-cicd/templates/**", "tests/*.mjs"] },
+    "tools": { "inputs": ["tools/**", "tests/*.py", "fast-cicd/scripts/*.py"] },
+    "other-os": { "inputs": ["fast-cicd/scripts/**", "fast-cicd/templates/**", "tools/**", "tests/**"] },
+    "docs": { "inputs": ["**/*.md", "docs/**", "fast-cicd/**", ".github/**", ".claude-plugin/**", "tools/**"] }
+  },
+  "lanes": [
+    { "name": "pipeline", "match": [".github/**", ".gitattributes"], "jobs": "all" },
+    { "name": "shared-test-code", "match": ["tests/helpers.mjs", "tests/fake-engine.mjs", "fast-cicd/scripts/lib.mjs"], "jobs": ["kit", "other-os", "docs"] },
+    { "name": "kit-scripts", "match": ["fast-cicd/scripts/*.mjs", "tests/*.mjs"], "jobs": ["kit", "other-os", "docs"] },
+    { "name": "templates", "match": ["fast-cicd/templates/**"], "jobs": ["kit", "other-os", "docs"] },
+    { "name": "python-scripts", "match": ["fast-cicd/scripts/*.py", "tests/*.py"], "jobs": ["tools", "other-os", "docs"] },
+    { "name": "tools", "match": ["tools/**"], "jobs": ["tools", "other-os", "docs"] },
+    { "name": "ignore-file", "match": [".gitignore"], "jobs": [] },
+    { "name": "skill-and-docs", "match": ["fast-cicd/**", "docs/**", ".claude-plugin/**", "*.md"], "jobs": ["docs"] }
+  ]
+}
