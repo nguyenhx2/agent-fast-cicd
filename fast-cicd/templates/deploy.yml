@@ -1,0 +1,105 @@
+name: deploy
+
+# Deploy template of the fast-cicd skill. Started by a person, for one environment. It ships a commit
+# whose CI passed, builds each changed service once, and deploys that image by digest.
+# It fails closed: without approval, a green CI gate for this commit, the tip of the main branch and a
+# named environment it refuses. The steps marked FILL IN fail until you replace them, so an
+# unfinished copy cannot report success.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Where to deploy"
+        type: choice
+        options: [staging, production]
+        default: staging
+      everything:
+        description: "Deploy every service, not only what changed since its last release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One deploy per environment at a time. A running deploy is never cancelled by a newer one.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      services: ${{ steps.changed.outputs.services }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only a commit whose CI passed is deployed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ci/plan.mjs last-passed --exact
+      # Written here and not in a script of the work tree: the commit is the tip of the main branch.
+      - name: Only the tip of the main branch is deployed
+        run: node -e "const g=(...a)=>require('child_process').execFileSync('git',a).toString().trim();const h=g('rev-parse','HEAD'),m=g('rev-parse','origin/main');if(h!==m||h!==process.env.GITHUB_SHA){console.error('HEAD '+h+', origin/main '+m+', this run '+process.env.GITHUB_SHA);process.exit(1)}"
+      # FILL IN: print the commit of the last successful release to this environment (from your
+      # platform, or a tag the deploy moves). Print nothing when unknown: then everything is deployed.
+      - name: Commit of the last release
+        id: last
+        run: |
+          echo "FILL IN: where the last released commit is recorded" >&2
+          exit 1
+      - name: Services whose inputs changed since then
+        id: changed
+        env:
+          BASE: ${{ !inputs.everything && steps.last.outputs.sha || '' }}
+        run: |
+          node ci/plan.mjs diff --base "$BASE" --config .github/deploy-lanes.json > plan.json
+          cat plan.json
+          # FILL IN: refuse here when a selected service depends on a migration that is not selected.
+          echo "services=,$(node -e 'console.log(JSON.parse(require("fs").readFileSync("plan.json","utf8")).run.join(","))')," >> "$GITHUB_OUTPUT"
+
+  # One block like this per service. Build once, push under a tag that is never overwritten (the
+  # commit id), and hand the digest on. Every environment gets this digest.
+  api:
+    needs: plan
+    if: contains(needs.plan.outputs.services, ',api,')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Approval by a person: give the environment required reviewers in the repository settings.
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record the running version, for the way back
+        run: |
+          echo "FILL IN: read the digest that is live now and keep it (step output or file)" >&2
+          exit 1
+      - name: Build once, or find the image already built for this commit
+        run: |
+          echo "FILL IN: docker buildx build --push -t <registry>/api:$GITHUB_SHA --metadata-file image.json ." >&2
+          exit 1
+      # The environment is named in every call; no default and no "current" context.
+      - name: Deploy the digest
+        env:
+          TARGET: ${{ inputs.environment }}
+        run: |
+          echo "FILL IN: deploy <registry>/api@<digest from image.json> to \"$TARGET\"" >&2
+          exit 1
+      - name: Health check of the new version
+        timeout-minutes: 5
+        run: |
+          echo "FILL IN: poll the health endpoint until it reports the new commit; fail on timeout" >&2
+          exit 1
+      # Report success only after this step: the state was read back, not assumed.
+      - name: Way back
+        if: failure()
+        run: |
+          echo "FILL IN: deploy the recorded previous digest again, then check health" >&2
+          exit 1

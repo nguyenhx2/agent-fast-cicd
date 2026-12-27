@@ -1,0 +1,112 @@
+name: ci
+
+# Pipeline of the fast-cicd skill. The scripts live in ci/, the lanes in .github/fast-cicd.json.
+# The parts marked MUST may not be removed by any speed-up; `node ci/audit.mjs` checks them.
+#
+# MUST: no `paths` or `paths-ignore` here. Skipping the workflow skips the secret scan and leaves a
+# required check pending. The workflow always starts; `plan` decides per job.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # MUST: everything, whole history, nothing reused, at least weekly. Nightly if report-only work
+    # (jobs marked fullOnly) should be seen within a day.
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = every job; auto = by changed files against the default branch"
+        type: choice
+        options: [full, auto]
+        default: full
+
+# MUST: read-only by default. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
+# A newer run of a branch replaces the older one, on the main branch too: the next run there compares
+# with the last commit that passed. Scheduled and manual runs have groups of their own.
+concurrency:
+  group: ci-${{ github.event_name == 'schedule' && 'schedule' || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # MUST: a limit on every job; the default is 360 minutes
+    permissions:
+      contents: read
+      actions: read # last passed run and passed trees; no other job holds it
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      # MUST: actions pinned to a commit id. The only job that loads the history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plan the jobs from the changed files
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAST_CICD_MODE: ${{ inputs.mode }}
+        run: node ci/plan.mjs
+      - name: The pipeline keeps its must-haves and the lanes are sound
+        if: ${{ !cancelled() }}
+        run: node ci/audit.mjs .github/workflows/ci.yml && node ci/plan.mjs check
+      # MUST: on every run, over every new commit. Not skipped when the plan failed: without a range
+      # the whole history is scanned.
+      - name: Secret scan of the new commits
+        if: ${{ !cancelled() }}
+        env:
+          FAST_CICD_RANGE: ${{ steps.plan.outputs.range || '--all' }}
+        run: node ci/scan.mjs secrets --image ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+      - name: Remove containers this job may have left
+        if: always()
+        run: node ci/scan.mjs cleanup
+
+  # One block like this for every job named in .github/fast-cicd.json. Shallow checkout, no token
+  # left in the work tree, and the condition that follows the plan.
+  build:
+    needs: plan
+    if: contains(needs.plan.outputs.run, ',build,')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Lint, type check, build and tests side by side, ordered by what each reads and writes:
+      # .github/fast-cicd.tasks.json
+      - run: node ci/tasks.mjs
+
+  # MUST: the one required status check. It always runs and judges each job against the plan: red
+  # for failed, cancelled, selected but not run. Every job above has to be in `needs`.
+  gate:
+    needs: [plan, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            ci
+      - name: Every selected job passed
+        id: gate
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node ci/gate.mjs --evidence fast-cicd-evidence.json
+      # Lets a later push of exactly this tree skip the jobs that passed here.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.gate.outputs.evidence }}
+          path: fast-cicd-evidence.json
+          retention-days: 14

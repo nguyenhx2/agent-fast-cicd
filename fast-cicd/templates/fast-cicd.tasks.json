@@ -1,0 +1,9 @@
+{
+  "tasks": [
+    { "name": "install", "run": "npm ci" },
+    { "name": "lint", "run": "npm run lint", "after": ["install"] },
+    { "name": "build", "run": "npm run build", "writes": ["dist/"], "after": ["install"] },
+    { "name": "typecheck", "run": "npm run typecheck", "reads": ["dist/"] },
+    { "name": "test", "run": "npm test", "reads": ["dist/"] }
+  ]
+}

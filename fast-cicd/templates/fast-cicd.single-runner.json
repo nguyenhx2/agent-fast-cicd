@@ -1,0 +1,15 @@
+{
+  "workflow": "ci.yml",
+  "defaultBranch": "main",
+  "form": "steps",
+  "always": ["head", "clean", "audit", "secrets", "kit"],
+  "budgetMinutes": 10,
+  "jobs": {
+    "build": { "inputs": ["src/**", "tests/**"] }
+  },
+  "lanes": [
+    { "name": "pipeline", "match": [".github/**", "ci/**", ".gitleaks.toml", ".gitleaksignore", ".gitattributes"], "jobs": "all" },
+    { "name": "source", "match": ["src/**", "tests/**"], "jobs": ["build"] },
+    { "name": "text", "match": ["**/*.md", "docs/**/*.png", "docs/**/*.svg"], "jobs": [] }
+  ]
+}

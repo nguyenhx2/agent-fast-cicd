@@ -1,0 +1,120 @@
+name: ci
+
+# Pipeline of the fast-cicd skill for ONE self-hosted runner: everything is one job.
+# On a single runner a job that becomes ready only when the one before it ends was observed to wait
+# up to about a minute for the runner (known issue KI-43), so plan, scans, build and tests are steps here
+# and the tasks run side by side inside a step. With hosted runners or several runners use ci.yml.
+# Needs "form": "steps" in .github/fast-cicd.json. `node ci/audit.mjs` checks the parts marked MUST.
+#
+# The price of this form: a skipped part shows as a skipped step, one time limit covers everything,
+# and a cancelled job may not reach its last step. So the required status check is this JOB ("ci").
+# MUST: the job has no `if`. A skipped job reports success to a required check.
+# MUST: every step before the gate has an id (the checkout excepted): the gate sees a step only through
+# its id. The ids under "always" in the configuration are required with success in every run.
+#
+# MUST: a self-hosted runner must not run pull requests from forks of a public repository: the code
+# of a stranger would run on that machine. This file is for private repositories ("private": true in
+# the configuration). A pull request brings its own workflow file, so only the repository settings
+# protect the runner: fork pull request workflows off, approval for outside contributors, and a runner
+# group limited to this repository.
+#
+# MUST: no `paths` or `paths-ignore` here. The workflow always starts; the plan decides per step.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # MUST: everything, whole history, nothing reused, at least weekly.
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = everything; auto = by changed files against the default branch"
+        type: choice
+        options: [full, auto]
+        default: full
+
+# MUST: read-only by default.
+permissions:
+  contents: read
+  actions: read # last passed run and passed trees
+
+concurrency:
+  group: ci-${{ github.event_name == 'schedule' && 'schedule' || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: [self-hosted]
+    timeout-minutes: 30 # MUST: one limit for everything; the default is 360 minutes
+    steps:
+      # MUST: actions pinned to a commit id. clean: false keeps dependency folders between runs;
+      # the plan step needs the history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          clean: false
+          persist-credentials: false
+      # MUST, and written here on purpose: whatever switched the work tree (the action above, or a
+      # faster script that lives in the work tree and so cannot vouch for itself), this step proves
+      # that HEAD is the commit of this run before anything is judged.
+      - name: HEAD is the commit of this run
+        id: head
+        run: node -e "const h=require('child_process').execFileSync('git',['rev-parse','HEAD']).toString().trim();if(h!==process.env.GITHUB_SHA){console.error('HEAD is '+h+', this run is for '+process.env.GITHUB_SHA);process.exit(1)}"
+      # MUST with clean: false: old output must not stand in for a build that wrote nothing. Everything
+      # git does not track goes, except the dependency folder; add `-e /<folder>` only for caches that
+      # are safe to keep. Install with the lock file frozen (for example `npm ci`) as a task.
+      - name: Remove what earlier runs left
+        id: clean
+        run: git clean -ffdx -e /node_modules
+      - name: Plan the steps from the changed files
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAST_CICD_MODE: ${{ inputs.mode }}
+        run: node ci/plan.mjs
+      - name: The pipeline keeps its must-haves and the lanes are sound
+        id: audit
+        if: ${{ !cancelled() }}
+        run: node ci/audit.mjs .github/workflows/ci.yml && node ci/plan.mjs check
+      # MUST: on every run, over every new commit. Without a range the whole history is scanned.
+      - name: Secret scan of the new commits
+        id: secrets
+        if: ${{ !cancelled() }}
+        env:
+          FAST_CICD_RANGE: ${{ steps.plan.outputs.range || '--all' }}
+        run: node ci/scan.mjs secrets --image ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+      # One step like this for every name in .github/fast-cicd.json: the id is the name (or
+      # <name>__<part> for several steps), the name starts with it, and the condition is exactly
+      # this one. `!cancelled()` lets it run after an earlier step failed, so one failure does not
+      # hide the other results.
+      - name: "build: lint, type check, build and tests side by side"
+        id: build
+        if: ${{ !cancelled() && contains(steps.plan.outputs.run, ',build,') }}
+        run: node ci/tasks.mjs
+
+      # MUST, written here on purpose: a step above could have changed the pipeline's own files. The
+      # gate below is only trusted when workflows and kit still are what the commit holds.
+      - name: Workflows and kit are still those of the commit
+        id: kit
+        if: ${{ !cancelled() }}
+        run: node -e "const g=(...a)=>require('child_process').execFileSync('git',a).toString().trim();const d=g('status','--porcelain','--ignored','--','.github','ci');if(d||g('rev-parse','HEAD')!==process.env.GITHUB_SHA){console.error('changed since the checkout: '+(d||'HEAD'));process.exit(1)}"
+
+      # MUST: always runs, reads the outcome of every step above and compares it with the plan. Red
+      # for a selected step that failed, was skipped or is missing. Steps after this one are not judged.
+      - name: Every selected step passed
+        id: gate
+        if: always()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: node ci/gate.mjs --evidence fast-cicd-evidence.json
+      # Lets a later push of exactly this tree skip what passed here.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.gate.outputs.evidence }}
+          path: fast-cicd-evidence.json
+          retention-days: 14
+      - name: Remove containers this job may have left
+        if: always()
+        run: node ci/scan.mjs cleanup
