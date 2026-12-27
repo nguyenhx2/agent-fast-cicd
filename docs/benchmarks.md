@@ -155,6 +155,10 @@ jobs in the order of the queue.
 
 - Splitting the work into more jobs on a single runner.
 - More jobs on several runners while each of them downloads the history and all packages again.
+- Two test groups side by side in the same job. The run on six runners took 36.5 minutes before and
+  after, one run each. The five jobs concerned used 78.9 instead of 82.3 minutes of runner time, and
+  each group needed over 40% longer beside the other. The machine was busier in the second run, so a
+  small gain may be hidden.
 - Trusting a simulation. One predicted 40.6 minutes from the first job to the last, and the
   run took 53.4.
 

@@ -11,11 +11,11 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 
 | Topic | Known issues |
 | --- | --- |
-| Wrong green | 29 |
-| Slow for a reason nobody had looked for | 17 |
+| Wrong green | 30 |
+| Slow for a reason nobody had looked for | 18 |
 | Runners, containers, concurrency | 18 |
 | Measuring and estimating | 5 |
-| Total | 69 |
+| Total | 71 |
 
 ## Wrong green
 
@@ -50,6 +50,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-24 | A script that switches the work tree to the commit of the run cannot vouch for itself | It comes from whatever the work tree held before | A step written in the workflow itself compares HEAD with the commit of the run before anything is judged | `templates/ci-single-runner.yml`, tests/steps.test.mjs |
 | KI-25 | A wrapper reports success for a tool that failed | A later command (an `echo`) replaced the exit code | Take the verdict from the tool's own exit code, and check that the files it should have written exist | rule; `scan.mjs` |
 | KI-26 | A merge is reported although the command failed | The report was written in the same step as the command. One way it fails: on Windows the GitHub CLI cannot open a message passed by process substitution | A merge, a release or a deploy counts only after its state has been read back; the report follows after that check. Give `--body-file` a real file | rule, `reference/cd.md`, `SKILL.md` |
+| KI-69 | A test fails once on a slow machine, and the job is repeated until it is green | It is taken for a flaky test, but the product has a fault that shows only when things are slow | Find the cause before you repeat the job. Run the test with a slowed processor (in Chrome: `Emulation.setCPUThrottlingRate`), so that a rare failure shows often: in one case three of four attempts | rule |
 
 ## Slow for a reason nobody had looked for
 
@@ -72,6 +73,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-44 | A pipeline rebuilt with more jobs is not faster | Every job adds its own checkout, install and artifact transfers: 74 of 250 runner-minutes, against 21 of 216 before. Whether the network was slower or more jobs downloaded at once was not separated | Add up these steps over all jobs before adding parts or runners. On self-hosted runners put git history and packages into the runner image: both steps then take a stable few seconds | `reference/optimise.md` (cause "shared limit"), `reference/runners-and-caches.md` |
 | KI-45 | A job that only reads results loads the whole repository | The checkout step was copied from the other jobs | No checkout in a job that reads results only, or only the one file it needs | rule, `templates/ci.yml` (the gate job fetches only the kit) |
 | KI-46 | An agent or script waits for a run without end and does not see that a job failed | The script could not read the state and took that for "not finished". In one case `grep -P` only printed an error, because the locale in the background was a different one | `gh run watch <id> --exit-status` under a time limit. In a script of your own read JSON with `jq`, stop on every answer you cannot read, and try it on a finished red run and on a running one first | rule, `SKILL.md` |
+| KI-47 | Two test groups side by side in one job do not make the run faster | They share the processors and the database of that job. In one setup the run took 36.5 min before and after, and each group needed over 40% longer beside the other. One run each, and the machine was busier in the second | Measure first whether one group leaves enough processors and database unused. If not, keep one after the other or move files between the parts | rule, `reference/shards.md` |
 
 ## Runners, containers, concurrency
 

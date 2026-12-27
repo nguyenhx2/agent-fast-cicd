@@ -1384,6 +1384,34 @@
    "used_in": [
     "KI-22"
    ]
+  },
+  {
+   "id": "H-097",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "Two test groups in one job bring no gain",
+   "what": "Two test groups of a job ran side by side instead of one after the other. Locally that had taken 8.6 instead of 12.6 minutes. On the runners the whole run took 36.5 minutes before and after.",
+   "why": "Both groups share the processors and the database service of the job. The larger one needed 42% longer beside the other, the smaller one 43%.",
+   "fix": "Measure first whether one group leaves enough processors and database unused.",
+   "sure": "Measured, one run each. The machine had more other work in the second run, so a small gain may be hidden.",
+   "links": [],
+   "used_in": [
+    "KI-47"
+   ]
+  },
+  {
+   "id": "H-098",
+   "topic": "wrong-green",
+   "source": "multi-runner",
+   "title": "A flaky test was a real fault",
+   "what": "A browser test failed once on a slow machine. Repeating the job until it was green would have hidden a fault of the product.",
+   "why": "The fault showed only when the page was slow.",
+   "fix": "Find the cause before the job is repeated. With the processor slowed down in the browser three of four attempts failed, instead of one in many.",
+   "sure": "Seen in a real pipeline.",
+   "links": [],
+   "used_in": [
+    "KI-69"
+   ]
   }
  ]
 }

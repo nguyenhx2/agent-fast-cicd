@@ -7,13 +7,13 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 
 | Topic | Cases |
 | --- | --- |
-| [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 30 |
-| [Slow pipelines](#slow-pipelines) | 25 |
+| [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 31 |
+| [Slow pipelines](#slow-pipelines) | 26 |
 | [Runners and caches](#runners-and-caches) | 17 |
 | [Tests](#tests) | 10 |
 | [Deploy and release](#deploy-and-release) | 8 |
 | [Measuring](#measuring) | 6 |
-| Total | 96 |
+| Total | 98 |
 
 ## A pipeline that ends green wrongly
 
@@ -249,6 +249,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: Take the list of what must be present from the configuration, and write a case that must end red for each gap. Delete output only after every declared path was checked.
 - How sure: Reproduced by tests of this repository on a local machine. The red cases of the one-job form are not proven on a runner. (H-091, tests of this repository; rules: KI-23, KI-27, KI-28, KI-29, KI-36, KI-64)
 
+<a id="h-098"></a>
+### A flaky test was a real fault
+
+- What happened: A browser test failed once on a slow machine. Repeating the job until it was green would have hidden a fault of the product.
+- Why: The fault showed only when the page was slow.
+- What fixed it: Find the cause before the job is repeated. With the processor slowed down in the browser three of four attempts failed, instead of one in many.
+- How sure: Seen in a real pipeline. (H-098, multi-runner setup; rules: KI-69)
+
 ## Slow pipelines
 
 <a id="h-001"></a>
@@ -444,6 +452,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: It used grep -P. In the background the locale was different, so grep only printed an error.
 - What fixed it: Read the state as JSON with jq, stop on an answer that cannot be read, and try the script on a finished red run and on a running one.
 - How sure: Seen once. (H-094, multi-runner setup; rules: KI-46)
+
+<a id="h-097"></a>
+### Two test groups in one job bring no gain
+
+- What happened: Two test groups of a job ran side by side instead of one after the other. Locally that had taken 8.6 instead of 12.6 minutes. On the runners the whole run took 36.5 minutes before and after.
+- Why: Both groups share the processors and the database service of the job. The larger one needed 42% longer beside the other, the smaller one 43%.
+- What fixed it: Measure first whether one group leaves enough processors and database unused.
+- How sure: Measured, one run each. The machine had more other work in the second run, so a small gain may be hidden. (H-097, multi-runner setup; rules: KI-47)
 
 ## Runners and caches
 
