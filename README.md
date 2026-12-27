@@ -125,7 +125,7 @@ No speed-up may remove these:
 | Push to the main branch after a tested merge | at least 36 min | 45 s | 97% |
 | Push that changes documents only | at least 36 min | 37 s | 98% |
 | Code scan that blocks the merge | 10 min | 24 s | 96% |
-| Full run of a large test suite | 45 to 53 min | 40 min | 12 to 25% |
+| Full run of a large test suite | 45 to 53 min | 36 min | 19 to 31% |
 
 These are rounded values from two private repositories with their own runners, most of them from a single run. Yours will differ. The large test suite ran on four and on six runners before, and on six after.
 

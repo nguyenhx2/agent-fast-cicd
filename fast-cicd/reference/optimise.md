@@ -65,11 +65,11 @@ slowing each other down on one machine; in one measured setup it was 13 minutes 
 (KI-70). A simulated value is a reason to try something. It is never reported as a result.
 
 Starting the longest jobs first: GitHub has no job priority, only `needs`. In one setup the short
-jobs waited for a quick job, so the long ones were queued first. A full run then took 34.3 minutes
-instead of 39.5, with the same runner-minutes, one run each. This decides the first wave only: GitHub
-did not hand out waiting jobs in the order of the queue, and one long job still started after 23
-minutes and ended last. For small changes holding short jobs back was slower in a simulation (KI-72).
-Simulate your own pipeline before you try it.
+jobs waited for a quick job, so the long ones were queued first. Three full runs then took 34.3, 34.6
+and 36.0 minutes, against 39.5 in one run before, with about the same runner-minutes. This decides the
+first wave only: GitHub did not hand out waiting jobs in the order of the queue, and in each run long
+jobs still waited 12 to 23 minutes. For small changes holding short jobs back was slower in a
+simulation (KI-72). Simulate your own pipeline before you try it.
 
 ## 4. Prove it
 

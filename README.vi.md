@@ -125,7 +125,7 @@ Không cách tăng tốc nào được bỏ những thứ sau:
 | Push lên nhánh chính sau khi merge phần đã test | ít nhất 36 phút | 45 giây | 97% |
 | Push chỉ sửa tài liệu | ít nhất 36 phút | 37 giây | 98% |
 | Lượt quét code có chặn merge | 10 phút | 24 giây | 96% |
-| Chạy toàn bộ một bộ test lớn | 45 đến 53 phút | 40 phút | 12 đến 25% |
+| Chạy toàn bộ một bộ test lớn | 45 đến 53 phút | 36 phút | 19 đến 31% |
 
 Các số đã được làm tròn và đo trên hai repo riêng tư dùng self-hosted runner, phần lớn chỉ từ một lần chạy, nên repo khác sẽ cho kết quả khác. Bộ test lớn trước đây chạy trên bốn và sáu runner, còn lần đo sau chạy trên sáu runner.
 

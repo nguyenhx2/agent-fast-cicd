@@ -64,6 +64,10 @@ node ci/plan.mjs diff --base <commit of the last successful release> --config .g
 ## Speed
 
 - Skipping unchanged services is the largest gain: one upload and build in place of all of them.
+- Prepare while CI runs. Check the migration, and write down the expected commit and the expected
+  list of migrations. A person approves exactly these. The release script waits for the green gate,
+  then starts, and refuses if the commit or the list differs. The backup stays in the release itself,
+  or data written in between is missing from it.
 - Promoting an image removes the source upload and the second build.
 - A registry cache for the image build (`--cache-from`, `--cache-to`) on a builder that survives.
 - Large tracked assets make every source upload slow; an image that already holds them does not

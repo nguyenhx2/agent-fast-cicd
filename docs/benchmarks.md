@@ -38,15 +38,17 @@ The price of the second row: lower findings are seen up to 24 hours later.
 
 | | Before | With fast-cicd | Saved |
 |---|---|---|---|
-| Wait until the last test job ended | 52.6 min | 39.5 min | 13.1 min (25%) |
-| Runner time | 216 min | 174 min | 42 min (19%) |
-| All checkouts together | 6.7 min | 0.8 min | 5.9 min (88%) |
-| All installs together | 5.1 min | 3.1 min | 2.0 min (39%) |
+| Wait until the last test job ended | 52.6 min | 36.0 min | 16.6 min (31%) |
+| Runner time | 216 min | 167 min | 49 min (22%) |
 | Result | red, one job stopped at its time limit | green | |
 
-Each column is one run. Against the best earlier runs the gain is smaller. With four runners the old
-pipeline took 44.9 and 51.1 minutes from the trigger to the end, with 159 and 177 minutes of runner
-time. The new run is 12% shorter than the faster of the two and saves no runner time against it.
+Each column is one run. With fast-cicd it is the slower of two green runs; the other took 34.6 minutes
+and 168 minutes of runner time. All checkouts together fell from 6.7 to 0.8 minutes and all installs
+from 5.1 to 3.1, measured in the green run before the long jobs were queued first.
+
+Against the best earlier runs the gain is smaller. With four runners the old pipeline took 44.9 and
+51.1 minutes from the trigger to the end, with 159 and 177 minutes of runner time. The new run is 19%
+shorter than the faster of the two and saves no runner time against it.
 
 ### Wrong green
 
@@ -129,7 +131,8 @@ The rules, the files and the findings were the same.
 
 ## The runs behind it: six runners
 
-Here the wait ends with the last test job.
+Here the wait ends with the last test job. In the three runs with the long jobs queued first it counts
+from the start of the first job, in the others from the trigger.
 
 | Pipeline | Wait | Runner time | All checkouts | All installs | Result |
 |---|---|---|---|---|---|
@@ -137,13 +140,16 @@ Here the wait ends with the last test job.
 | Plan and balanced test parts | 48.0 min | 250 min | 42.8 min | 22.2 min | red, real test failures |
 | The same, with Git history and packages in the runner image | 39.5 min | 174 min | 0.8 min | 3.1 min | green |
 | The same, with the long jobs queued first | 34.3 min | 175 min | not noted | not noted | red, one wrong test |
+| The same, with the long jobs queued first | 36.0 min | 167 min | not noted | not noted | green |
+| The same, with the long jobs queued first | 34.6 min | 168 min | not noted | not noted | green |
 
 With plan and test parts alone the run got a little shorter but used more runner time: checkouts and
 installs together grew from 12 to 65 minutes. How much of the last step comes from fewer downloads,
 and how much from better divided tests, was not measured separately.
 
-The last row has the same test jobs, and all of them ran to the end. The comparison at the top uses the
-green run before it.
+Queueing the long jobs first saved 3 to 5 minutes against the single run before it. In each of the
+three runs one or two long jobs still waited 12 to 23 minutes, because GitHub does not hand out waiting
+jobs in the order of the queue.
 
 ## What did not help
 

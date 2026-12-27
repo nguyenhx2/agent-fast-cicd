@@ -1336,8 +1336,8 @@
    "title": "Starting the longest jobs first",
    "what": "Long test jobs waited in the queue behind short ones. A simulation gave 32.5 minutes for the longest jobs first, instead of a median of 37.8.",
    "why": "GitHub has no job priority, and it does not hand out waiting jobs in the order of the queue.",
-   "fix": "Let the short jobs wait for a quick job, so that the long ones are queued first. The run then took 34.3 minutes instead of 39.5 until the last test job ended, with 175 runner-minutes instead of 174. With six runners and eight long jobs two of them still had to wait, one for 23 minutes, and that one ended last.",
-   "sure": "Measured, one run each. The run was red because of one wrong test, whose job ran to its end.",
+   "fix": "Let the short jobs wait for a quick job, so that the long ones are queued first. Three runs then took 34.3, 36.0 and 34.6 minutes from the start of the first job to the end of the last test job, against 39.5 before, with 175, 167 and 168 runner-minutes against 174. In each of them one or two long jobs still waited 12 to 23 minutes.",
+   "sure": "Measured, three runs after the change and one before. The first of the three was red because of one wrong test, whose job ran to its end; the others were green.",
    "links": [],
    "used_in": [
     "KI-72"
