@@ -1454,6 +1454,46 @@
    "used_in": [
     "KI-49"
    ]
+  },
+  {
+   "id": "H-102",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "A time limit too close to the normal duration",
+   "what": "Three browser test jobs normally took 13 to 19 minutes and had a limit of 20. On a busy machine one was stopped at 20.4 minutes, although every test so far had passed.",
+   "why": "The limit left no room for load.",
+   "fix": "The limit is now 30 minutes. A good start is 1.5 times the slowest recent duration, checked again when the suite grows.",
+   "sure": "Seen in a real pipeline, one run. The factor of 1.5 is a suggestion, not a measurement.",
+   "links": [],
+   "used_in": [
+    "KI-53"
+   ]
+  },
+  {
+   "id": "H-103",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "Five green branches, one red join",
+   "what": "Five branches were green alone. The branch that joined them needed several CI runs of about 38 minutes each.",
+   "why": "The faults existed only in the joined tree. Tests over all pages, all languages and all lists found them.",
+   "fix": "Join locally before the first push and run those tests there. They take 1 to 3 minutes.",
+   "sure": "Seen in a real pipeline. The time saved by testing the join first is not measured.",
+   "links": [],
+   "used_in": [
+    "KI-75"
+   ]
+  },
+  {
+   "id": "H-104",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "A failed test is known before its job ends",
+   "what": "A failed browser test was reported only when its job had ended.",
+   "why": "The results are uploaded at the end of the job.",
+   "fix": "On self-hosted runners a small loop looks every 30 seconds for error reports in the running containers. It named failed tests while the jobs still had 10 minutes or more to go. It must ignore older results and jobs whose tests are expected to fail.",
+   "sure": "Seen in a real pipeline.",
+   "links": [],
+   "used_in": []
   }
  ]
 }

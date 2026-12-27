@@ -12,10 +12,10 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | Topic | Known issues |
 | --- | --- |
 | Wrong green | 30 |
-| Slow for a reason nobody had looked for | 19 |
+| Slow for a reason nobody had looked for | 20 |
 | Runners, containers, concurrency | 19 |
 | Measuring and estimating | 5 |
-| Total | 73 |
+| Total | 74 |
 
 ## Wrong green
 
@@ -74,6 +74,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-45 | A job that only reads results loads the whole repository | The checkout step was copied from the other jobs | No checkout in a job that reads results only, or only the one file it needs | rule, `templates/ci.yml` (the gate job fetches only the kit) |
 | KI-46 | An agent or script waits for a run without end and does not see that a job failed | The script could not read the state and took that for "not finished". In one case `grep -P` only printed an error, because the locale in the background was a different one | `gh run watch <id> --exit-status` under a time limit. In a script of your own read JSON with `jq`, stop on every answer you cannot read, and try it on a finished red run and on a running one first | rule, `SKILL.md` |
 | KI-47 | Two test groups side by side in one job do not make the run faster | They share the processors and the database of that job. In one setup the run took 36.5 min before and after, and each group needed over 40% longer beside the other. One run each, and the machine was busier in the second | Measure first whether one group leaves enough processors and database unused. If not, keep one after the other or move files between the parts | rule, `reference/shards.md` |
+| KI-75 | A branch that joins several green branches needs one CI run after another | Some faults exist only in the joined tree. Typical finders are tests over everything that exists: all pages, all languages, all lists | Join locally before the first push and run those tests there. In one case they took 1 to 3 min, and each one missed cost a full run of about 38 min | rule, `SKILL.md` |
 | KI-48 | Self-hosted runners that take one job each stand still for about a minute after every job | The container restarts so that nothing of a job survives, and the container runtime waits before the restart. In one setup it took 68 s (median of 158 restarts), of which about 60 were that wait and 3 the connection to GitHub. Why the wait is so long is not proven | Measure the time from the end of a job until the runner is ready again; the container log has it. Put tiny jobs together: one of 20 s costs nearly 90. Or let the container take the next job after a full clean-up: 8 to 14 s, though the whole run did not get visibly faster. That touches the isolation between jobs, so the owner decides | rule, `reference/runners-and-caches.md` |
 
 ## Runners, containers, concurrency
@@ -83,7 +84,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-50 | A job holds the only runner for hours | No `timeout-minutes`; the default is 360 minutes | A limit on every job | `audit.mjs` rule `no-timeout` |
 | KI-51 | A scheduled run started by hand cancels the run of the main branch | Same concurrency group | Scheduled and manual runs get groups of their own | `templates/ci.yml` |
 | KI-52 | The third run evicts the second as "cancelled" | A shared resource is guarded with a concurrency group, and GitHub keeps one pending run per group | Give each run its own resource names (compose project, database, port from run id and attempt) so no mutex is needed | rule, `reference/runners-and-caches.md` |
-| KI-53 | Two runs at once push a job over its time limit | Both share one computer | A new push cancels the older run of the same branch | `templates/ci.yml` (`concurrency`) |
+| KI-53 | A job is stopped at its time limit although all its tests so far have passed | The machine was busy, for example with a second run, and the limit is close to the normal duration. In one case jobs of 13 to 19 min had a limit of 20 | Set the limit to at least 1.5 times the slowest recent duration, and look at it again when the suite grows. A new push cancels the older run of the same branch | `templates/ci.yml` (`concurrency`); the limit is a rule |
 | KI-54 | Every bash step fails after the runner was started by a logon task | On Windows the WSL launcher comes before Git Bash on `PATH` | Put Git Bash first on `GITHUB_PATH`. The kit itself needs no shell: every script is Node | rule; the scripts |
 | KI-55 | A verbose secret scan crashes the runner | Output over the whole history | No verbose flag; a redacted report as a file | `scan.mjs secrets` |
 | KI-56 | A container keeps running after its job ended | Ending the client does not stop the container (tested on Windows only, see `github-facts.md`) | Name every container after run, attempt and job; remove them in a step with `if: always()` | `scan.mjs` (names), `scan.mjs cleanup` |

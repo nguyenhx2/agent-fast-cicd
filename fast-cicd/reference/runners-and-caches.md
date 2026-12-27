@@ -71,6 +71,9 @@ how many runner-minutes stayed unused.
 - Download time swings a lot: the longest checkout took 76 s in one run and 593 s in another.
   Compare several runs before you judge a change.
 - A job that only reads results needs no checkout (KI-45).
+- On your own machine a failed test can be seen before its job ends: a small loop that only reads the
+  result folders of the running containers. Ignore folders older than the run, and jobs whose tests
+  are expected to fail. In one setup it named failed tests 10 minutes early.
 - On one shared computer jobs can slow each other down. Give each runner fixed CPU and memory, one
   job at a time and its own container engine.
 - More runners shorten the wait and raise the load on the machine. Report both numbers.

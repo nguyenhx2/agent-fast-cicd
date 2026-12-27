@@ -8,12 +8,12 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | Topic | Cases |
 | --- | --- |
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 31 |
-| [Slow pipelines](#slow-pipelines) | 26 |
-| [Runners and caches](#runners-and-caches) | 18 |
+| [Slow pipelines](#slow-pipelines) | 28 |
+| [Runners and caches](#runners-and-caches) | 19 |
 | [Tests](#tests) | 11 |
 | [Deploy and release](#deploy-and-release) | 9 |
 | [Measuring](#measuring) | 6 |
-| Total | 101 |
+| Total | 104 |
 
 ## A pipeline that ends green wrongly
 
@@ -461,6 +461,22 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: Measure first whether one group leaves enough processors and database unused.
 - How sure: Measured, one run each. The machine had more other work in the second run, so a small gain may be hidden. (H-097, multi-runner setup; rules: KI-47)
 
+<a id="h-103"></a>
+### Five green branches, one red join
+
+- What happened: Five branches were green alone. The branch that joined them needed several CI runs of about 38 minutes each.
+- Why: The faults existed only in the joined tree. Tests over all pages, all languages and all lists found them.
+- What fixed it: Join locally before the first push and run those tests there. They take 1 to 3 minutes.
+- How sure: Seen in a real pipeline. The time saved by testing the join first is not measured. (H-103, multi-runner setup; rules: KI-75)
+
+<a id="h-104"></a>
+### A failed test is known before its job ends
+
+- What happened: A failed browser test was reported only when its job had ended.
+- Why: The results are uploaded at the end of the job.
+- What fixed it: On self-hosted runners a small loop looks every 30 seconds for error reports in the running containers. It named failed tests while the jobs still had 10 minutes or more to go. It must ignore older results and jobs whose tests are expected to fail.
+- How sure: Seen in a real pipeline. (H-104, multi-runner setup)
+
 ## Runners and caches
 
 <a id="h-005"></a>
@@ -603,6 +619,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: About 60 of the 68 seconds were the container runtime waiting before the restart, 3 were the connection to GitHub. Why the runtime waits that long is not proven.
 - What fixed it: Measure the time between two jobs before tuning tests. Put tiny jobs together, or let the container take the next job after a full clean-up. The clean-up cut the time to 8 to 14 seconds, but the whole run did not get visibly faster.
 - How sure: Measured, median of 158 restarts, between 66 and 78 seconds, and one run with the clean-up. That run had more tests and the machine had other heavy work, so the effect on the whole run cannot be separated. The 24 minutes are calculated. (H-099, multi-runner setup; rules: KI-48)
+
+<a id="h-102"></a>
+### A time limit too close to the normal duration
+
+- What happened: Three browser test jobs normally took 13 to 19 minutes and had a limit of 20. On a busy machine one was stopped at 20.4 minutes, although every test so far had passed.
+- Why: The limit left no room for load.
+- What fixed it: The limit is now 30 minutes. A good start is 1.5 times the slowest recent duration, checked again when the suite grows.
+- How sure: Seen in a real pipeline, one run. The factor of 1.5 is a suggestion, not a measurement. (H-102, multi-runner setup; rules: KI-53)
 
 ## Tests
 
