@@ -162,10 +162,11 @@ the whole run is not proven.
 
 | | Before | After |
 |---|---|---|
-| Starts of the pipeline until it was green | 7 | 1 |
+| Starts of the pipeline caused by faults that exist only in the join | 3 | 0 |
 | Local checks before the push | not recorded | about 12 min |
 
-One release each. The second one was smaller and had no database migration, so this is no clean
+One release each. The first one had eight starts in all; the other five came from pushing more work or
+were the first start. The second release was green at its first start. It was smaller and had no database migration, so this is no clean
 comparison. The local round found two faults that CI would have reported, both with the one-line
 checks of the workflow file, which take under a minute.
 

@@ -464,10 +464,10 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 <a id="h-103"></a>
 ### Five green branches, one red join
 
-- What happened: Five branches were green alone. The branch that joined them needed seven starts of the pipeline, because the faults showed one after the other.
+- What happened: Five branches were green alone. The branch that joined them had eight starts of the pipeline. Three of them were caused by faults that a check of the joined tree would have found, the others by pushing more work.
 - Why: The faults existed only in the joined tree. Tests over all pages, all languages and all lists found them.
 - What fixed it: Join locally before the first push. Run the one-line checks of the workflow file there, which take under a minute, and then the tests over everything. The next release did that in about 12 minutes, found two faults and was green at the first start.
-- How sure: Measured, one release each. The second release was smaller, so the number of starts is no clean comparison. (H-103, multi-runner setup; rules: KI-75)
+- How sure: Counted in the list of runs, one release each. The second release was smaller, so this is no clean comparison. (H-103, multi-runner setup; rules: KI-75)
 
 <a id="h-104"></a>
 ### A failed test is known before its job ends
