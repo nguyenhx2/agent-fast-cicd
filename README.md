@@ -118,20 +118,20 @@ No speed-up may remove these:
 
 ## Results
 
-| What was measured | Before | After |
-|---|---|---|
-| Full run on one runner | at least 36 min | about 5 min |
-| Push with a small change in the web app | at least 36 min | about 3 min |
-| Push to the main branch after a tested merge | at least 36 min | 45 s |
-| Push that changes documents only | at least 36 min | 37 s |
-| Code scan that blocks the merge | 10 min | 20 s |
-| Full run of a large test suite on six runners | 53 min | 40 min |
+| What was measured | Before | With fast-cicd | Time saved |
+|---|---|---|---|
+| Full run on one runner | at least 36 min | about 5 min | 86% |
+| Push with a small change in the web app | at least 36 min | about 3 min | 91% |
+| Push to the main branch after a tested merge | at least 36 min | 45 s | 97% |
+| Push that changes documents only | at least 36 min | 37 s | 98% |
+| Code scan that blocks the merge | 10 min | 24 s | 96% |
+| Full run of a large test suite | 45 to 53 min | 40 min | 12 to 25% |
 
-These are rounded single runs from two private repositories with their own runners. Yours will differ. The old run on six runners was red, because one job hit its time limit.
+These are rounded values from two private repositories with their own runners, most of them from a single run. Yours will differ. The large test suite ran on four and on six runners before, and on six after.
 
 The new pipeline was also tested with planted faults on a real runner: a type error, a documents-only push after a red run, a step that was switched off, and a failure that was hidden. It was red each time.
 
-The [benchmarks](docs/benchmarks.md) show the runs behind these values, including the slow ones, and what did not help.
+The [benchmarks](docs/benchmarks.md) say what made the difference, and show the runs behind these values and what did not help.
 
 ## Install
 

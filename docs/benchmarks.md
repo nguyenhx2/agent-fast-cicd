@@ -1,14 +1,64 @@
 # Benchmarks
 
-Recorded runs from two private repositories that use their own runners, measured on 26 and 27
-December 2026. Every row is one run. **Wait** is the time from the trigger to the end of the last
-job, taken from GitHub's timestamps. **Runner time** adds up the time of all jobs. Take the values as examples: another repository
-has other tests and other machines.
+What two private repositories gained with fast-cicd, measured on 26 and 27 December 2026 on their own
+runners. The comparison comes first, the runs behind it follow. Take the values as examples: another
+repository has other tests and other machines.
 
-## One runner, a monorepo with web app, API and database package
+**Wait** is the time from the trigger to the end of the last job, taken from GitHub's timestamps.
+**Runner time** adds up the time of all jobs.
 
-Before, every change ran every step, one after another: 36 min 18 s of runner time. The wait was not
-recorded and cannot have been shorter.
+## Before and after
+
+### One runner, a monorepo with web app, API and database package
+
+Before, every change ran every step, one after another. That took 36 min 18 s of runner time, one run.
+The wait was not recorded and cannot have been shorter, so the savings are at least the ones shown.
+
+| Change | Before | With fast-cicd | Time saved | What made the difference |
+|---|---|---|---|---|
+| Everything | 36 min 18 s | 4 min 52 s | 31 min (86%) | commands side by side, faster code scan, report moved to the nightly run |
+| Small change in the web app | 36 min 18 s | 3 min 12 s | 33 min (91%) | only the checks that read the changed files |
+| Push to the main branch after merging a tested pull request | 36 min 18 s | 45 s | 35 min (97%) | the result for the same files is reused |
+| Documents only | 36 min 18 s | 37 s | 35 min (98%) | no build and no tests |
+
+The value for everything is the median of nine runs between 4 min 00 s and 7 min 38 s. The others are
+one run each. After a merge the wait was longer twice, for the reasons given
+[below](#push-to-the-main-branch-after-merging-a-tested-pull-request).
+
+Two steps of the full run explain a large part of the gain:
+
+| Step | Before | With fast-cicd | Time saved |
+|---|---|---|---|
+| Code scan that blocks the merge | 614 s | 24 s | 590 s (96%) |
+| Second scan for a report that blocks nothing | 845 s in every run | only in the nightly run, 34 to 55 s | 845 s for every change |
+
+The price of the second row: lower findings are seen up to 24 hours later.
+
+### Six runners on one machine, a large test suite
+
+| | Before | With fast-cicd | Saved |
+|---|---|---|---|
+| Wait until the last test job ended | 52.6 min | 39.5 min | 13.1 min (25%) |
+| Runner time | 216 min | 174 min | 42 min (19%) |
+| All checkouts together | 6.7 min | 0.8 min | 5.9 min (88%) |
+| All installs together | 5.1 min | 3.1 min | 2.0 min (39%) |
+| Result | red, one job stopped at its time limit | green | |
+
+Each column is one run. Against the best earlier runs the gain is smaller. With four runners the old
+pipeline took 44.9 and 51.1 minutes from the trigger to the end, with 159 and 177 minutes of runner
+time. The new run is 12% shorter than the faster of the two and saves no runner time against it.
+
+### Wrong green
+
+| Situation | An earlier version of the same pipeline | With fast-cicd |
+|---|---|---|
+| Documents-only push after a failed push | the branch looked green | red, tried on the runner |
+| Secret scan that reads 0 commits | green | red, tried on a local machine |
+| Code scan that reads fewer files than the repository holds | no message | the files are counted, and a missing one is red |
+
+## The runs behind it: one runner
+
+Every row is one run.
 
 ### Full run
 
@@ -77,7 +127,7 @@ later run could reuse.
 
 The rules, the files and the findings were the same.
 
-## Six runners on one machine, a large test suite
+## The runs behind it: six runners
 
 Here the wait ends with the last test job.
 

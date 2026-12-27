@@ -118,20 +118,20 @@ Không cách tăng tốc nào được bỏ những thứ sau:
 
 ## Kết quả
 
-| Nội dung đo | Trước | Sau |
-|---|---|---|
-| Chạy toàn bộ trên một runner | ít nhất 36 phút | khoảng 5 phút |
-| Push một thay đổi nhỏ ở ứng dụng web | ít nhất 36 phút | khoảng 3 phút |
-| Push lên nhánh chính sau khi merge phần đã test | ít nhất 36 phút | 45 giây |
-| Push chỉ sửa tài liệu | ít nhất 36 phút | 37 giây |
-| Lượt quét code có chặn merge | 10 phút | 20 giây |
-| Chạy toàn bộ một bộ test lớn trên sáu runner | 53 phút | 40 phút |
+| Nội dung đo | Trước | Khi dùng fast-cicd | Giảm được |
+|---|---|---|---|
+| Chạy toàn bộ trên một runner | ít nhất 36 phút | khoảng 5 phút | 86% |
+| Push một thay đổi nhỏ ở ứng dụng web | ít nhất 36 phút | khoảng 3 phút | 91% |
+| Push lên nhánh chính sau khi merge phần đã test | ít nhất 36 phút | 45 giây | 97% |
+| Push chỉ sửa tài liệu | ít nhất 36 phút | 37 giây | 98% |
+| Lượt quét code có chặn merge | 10 phút | 24 giây | 96% |
+| Chạy toàn bộ một bộ test lớn | 45 đến 53 phút | 40 phút | 12 đến 25% |
 
-Mỗi số là một lần chạy đã làm tròn, đo trên hai repo riêng tư dùng self-hosted runner, nên repo khác sẽ cho kết quả khác. Lần chạy cũ trên sáu runner bị đỏ vì một job chạm giới hạn thời gian.
+Các số đã được làm tròn và đo trên hai repo riêng tư dùng self-hosted runner, phần lớn chỉ từ một lần chạy, nên repo khác sẽ cho kết quả khác. Bộ test lớn trước đây chạy trên bốn và sáu runner, còn lần đo sau chạy trên sáu runner.
 
 Pipeline mới còn được thử với những lỗi cài sẵn trên runner thật: lỗi kiểu dữ liệu, push chỉ sửa tài liệu ngay sau một lần chạy đỏ, một bước bị tắt và một lỗi bị giấu. Lần nào pipeline cũng báo đỏ.
 
-[Trang benchmark](docs/benchmarks.md) ghi các lần chạy đứng sau những số này, kể cả lần chậm, và những cách không có tác dụng.
+[Trang benchmark](docs/benchmarks.md) cho biết nhờ đâu mà nhanh hơn, kèm các lần chạy đứng sau những số này và những cách không có tác dụng.
 
 ## Cài đặt
 
