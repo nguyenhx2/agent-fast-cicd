@@ -1,0 +1,20 @@
+# Build output of tools/release.py
+dist/
+
+# Written by the gate when it runs locally
+fast-cicd-evidence.json
+
+# Python
+__pycache__/
+*.pyc
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local secrets
+/.env
+/.env.*

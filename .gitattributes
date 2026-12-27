@@ -1,0 +1,17 @@
+# Every text file in this repository is LF, on every platform.
+#
+# The scripts are copied to Windows, macOS and Linux from one zip. A CRLF shebang line breaks
+# `./script` on POSIX, and a CRLF Markdown or JSON file makes the language versions differ on every
+# line. tools/release.py refuses a CRLF file; this makes git produce LF in the first place.
+*               text=auto eol=lf
+
+*.mjs           text eol=lf
+*.py            text eol=lf
+*.md            text eol=lf
+*.json          text eol=lf
+*.yml           text eol=lf
+*.svg           text eol=lf
+*.drawio        text eol=lf
+
+*.png           binary
+*.zip           binary
