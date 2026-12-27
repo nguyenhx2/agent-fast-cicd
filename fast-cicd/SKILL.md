@@ -93,6 +93,8 @@ for programs; read that line instead of the log.
 - One change at a time, the largest gain first. After every change to a workflow run `audit.mjs` and
   `plan.mjs check`.
 - Prove each guard with a denied case: plant the failure and watch the gate go red.
+- Wait for a run with `gh run watch <id> --exit-status` under a time limit, and do other work
+  meanwhile. A waiting script of your own must stop when it cannot read the state (KI-46).
 - Do not touch runners, secrets, branch rules or deploy targets without the user's word. Do not
   push, merge or deploy for them.
 

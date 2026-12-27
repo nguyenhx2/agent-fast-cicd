@@ -8,12 +8,12 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | Topic | Cases |
 | --- | --- |
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 30 |
-| [Slow pipelines](#slow-pipelines) | 24 |
+| [Slow pipelines](#slow-pipelines) | 25 |
 | [Runners and caches](#runners-and-caches) | 17 |
 | [Tests](#tests) | 8 |
 | [Deploy and release](#deploy-and-release) | 8 |
 | [Measuring](#measuring) | 6 |
-| Total | 93 |
+| Total | 94 |
 
 ## A pipeline that ends green wrongly
 
@@ -161,7 +161,7 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What happened: A list named the folders that a part of the pipeline does not read. The tests opened files in several of them.
 - Why: The list had been written after a manual search.
 - What fixed it: Add a test that searches the test sources for paths they open and fails when one lies in a folder listed as unread.
-- How sure: Seen in a real pipeline. The test cannot see paths that are put together while the program runs. (H-042, multi-runner setup; rules: KI-12)
+- How sure: Seen in a real pipeline. Later the test found two more readers that a manual search had missed. The test cannot see paths that are put together while the program runs. (H-042, multi-runner setup; rules: KI-12)
 
 <a id="h-056"></a>
 ### A secret in a merge commit is missed
@@ -342,7 +342,7 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What happened: Short jobs were to wait so that the long jobs get a runner first.
 - Why: GitHub has no order of its own, only needs.
 - What fixed it: Dropped: 3 to 4 minutes better for API changes, 1 to 2 worse for web changes and 2 to 3 worse for documents.
-- How sure: Simulated from recorded job times, not run. (H-049, multi-runner setup; rules: KI-72)
+- How sure: Simulated from recorded job times, not run. H-093 has a measured full run. (H-049, multi-runner setup; rules: KI-72)
 
 <a id="h-053"></a>
 ### More runners do not make the run faster
@@ -432,9 +432,18 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 <a id="h-093"></a>
 ### Starting the longest jobs first
 
-- What happened: Starting the longest jobs first could shorten a pipeline on several runners. The simulation gave 32.5 minutes instead of a median of 37.8.
-- What fixed it: Open: this order has not been run yet. Holding short jobs back is a related idea with mixed results in a simulation (H-049).
-- How sure: Simulated from recorded job times, not run. (H-093, multi-runner setup)
+- What happened: Long test jobs waited in the queue behind short ones. A simulation gave 32.5 minutes for the longest jobs first, instead of a median of 37.8.
+- Why: GitHub has no job priority, and it does not hand out waiting jobs in the order of the queue.
+- What fixed it: Let the short jobs wait for a quick job, so that the long ones are queued first. The run then took 34.3 minutes instead of 39.5 until the last test job ended, with 175 runner-minutes instead of 174. With six runners and eight long jobs two of them still had to wait, one for 23 minutes, and that one ended last.
+- How sure: Measured, one run each. The run was red because of one wrong test, whose job ran to its end. (H-093, multi-runner setup; rules: KI-72)
+
+<a id="h-094"></a>
+### A waiting script would never have ended
+
+- What happened: A script that waited for the jobs of a run could not read their state. It would have waited without end and missed a failed job as well.
+- Why: It used grep -P. In the background the locale was different, so grep only printed an error.
+- What fixed it: Read the state as JSON with jq, stop on an answer that cannot be read, and try the script on a finished red run and on a running one.
+- How sure: Seen once. (H-094, multi-runner setup; rules: KI-46)
 
 ## Runners and caches
 

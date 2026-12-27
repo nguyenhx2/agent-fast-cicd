@@ -136,10 +136,14 @@ Here the wait ends with the last test job.
 | Before | 52.6 min | 216 min | 6.7 min | 5.1 min | red, one job stopped at its time limit |
 | Plan and balanced test parts | 48.0 min | 250 min | 42.8 min | 22.2 min | red, real test failures |
 | The same, with Git history and packages in the runner image | 39.5 min | 174 min | 0.8 min | 3.1 min | green |
+| The same, with the long jobs queued first | 34.3 min | 175 min | not noted | not noted | red, one wrong test |
 
 With plan and test parts alone the run got a little shorter but used more runner time: checkouts and
 installs together grew from 12 to 65 minutes. How much of the last step comes from fewer downloads,
 and how much from better divided tests, was not measured separately.
+
+The last row has the same test jobs, and all of them ran to the end. The comparison at the top uses the
+green run before it.
 
 ## What did not help
 

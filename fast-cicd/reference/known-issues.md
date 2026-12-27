@@ -12,10 +12,10 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | Topic | Known issues |
 | --- | --- |
 | Wrong green | 29 |
-| Slow for a reason nobody had looked for | 16 |
+| Slow for a reason nobody had looked for | 17 |
 | Runners, containers, concurrency | 17 |
 | Measuring and estimating | 5 |
-| Total | 67 |
+| Total | 68 |
 
 ## Wrong green
 
@@ -71,6 +71,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-43 | A single self-hosted runner stands idle before each job that waited for another one | A job that becomes ready only because the previous one ended (a `needs` edge) can wait up to about a minute; a job that is queued already starts within seconds. Observed in one setup and not in every run; GitHub does not document it | With one self-hosted runner: one job, with plan, scans, build and tests as steps and tasks side by side inside. With hosted or several runners: separate jobs. Count jobs as well as steps | `templates/ci-single-runner.yml`, `ci_times.py measure` (idle time between jobs), `reference/runners-and-caches.md` |
 | KI-44 | A pipeline rebuilt with more jobs is not faster | Every job adds its own checkout, install and artifact transfers: 74 of 250 runner-minutes, against 21 of 216 before. Whether the network was slower or more jobs downloaded at once was not separated | Add up these steps over all jobs before adding parts or runners. On self-hosted runners put git history and packages into the runner image: both steps then take a stable few seconds | `reference/optimise.md` (cause "shared limit"), `reference/runners-and-caches.md` |
 | KI-45 | A job that only reads results loads the whole repository | The checkout step was copied from the other jobs | No checkout in a job that reads results only, or only the one file it needs | rule, `templates/ci.yml` (the gate job fetches only the kit) |
+| KI-46 | An agent or script waits for a run without end and does not see that a job failed | The script could not read the state and took that for "not finished". In one case `grep -P` only printed an error, because the locale in the background was a different one | `gh run watch <id> --exit-status` under a time limit. In a script of your own read JSON with `jq`, stop on every answer you cannot read, and try it on a finished red run and on a running one first | rule, `SKILL.md` |
 
 ## Runners, containers, concurrency
 
@@ -100,7 +101,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 |---|---|---|---|---|
 | KI-70 | A simulation is far too optimistic (40.6 min simulated, 53.4 min measured) | It assumes that a free runner takes a ready job at once. In the measured run ready jobs waited while runners were free; the reason was not recorded | Simulate the present state first; if it is far from the measured time, do not use the other numbers. Read the average number of jobs at once beside the peak. Never show a simulated value as a result | `ci_times.py` (measured beside simulated; average beside peak; with `--plan`, ready jobs beside free runners), rule in `reference/optimise.md` |
 | KI-71 | Runs of the same pipeline differ widely (44.9 to 120.1 min) | Download time swings a lot: the longest checkout took 76 s in one run and 593 s in another. A run can also stand still with no job running | Give runs, date and conditions with every number; prefer several runs | rule |
-| KI-72 | Holding short jobs back so that long ones start first makes some runs slower (simulated: one case 3 to 4 min better, two cases 1 to 3 min worse) | GitHub has no job priority, only `needs` | Not part of the kit | rule |
+| KI-72 | A long job starts late and is the last to end | GitHub has no job priority, only `needs`, and does not hand out waiting jobs in the order of the queue. In one run a long job waited 23 min while five jobs queued later went first | Let short jobs wait for a quick job, so that the long ones are queued first: 34.3 min instead of 39.5, one run each. It decides the first wave only. In a simulation it cost 1 to 3 min for small changes, so simulate your own pipeline first | rule, `reference/optimise.md` |
 | KI-73 | A reported duration is wrong | Start and end times were added by hand | A script computes durations from the API's timestamps; the time of the jobs and the time from trigger to end come from the same query; a stated sum is checked against its parts | `ci_times.py measure` |
 | KI-74 | A cause is written down that the data rule out | The explanation sounds right and nobody checks it against the way the number was made | State a cause only when the data support it; otherwise say that the reason was not recorded | rule, `SKILL.md` |
 
@@ -119,5 +120,5 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 ## Still open
 
 - The one-job form has been measured in one setup only (KI-43).
-- The simulated and calculated values in this file have not been confirmed by a run.
+- Values marked as simulated or calculated in this file have not been confirmed by a run.
 - A database in memory for tests has not been tried.
