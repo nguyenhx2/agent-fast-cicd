@@ -464,10 +464,10 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 <a id="h-103"></a>
 ### Five green branches, one red join
 
-- What happened: Five branches were green alone. The branch that joined them needed several CI runs of about 38 minutes each.
+- What happened: Five branches were green alone. The branch that joined them needed seven starts of the pipeline, because the faults showed one after the other.
 - Why: The faults existed only in the joined tree. Tests over all pages, all languages and all lists found them.
-- What fixed it: Join locally before the first push and run those tests there. They take 1 to 3 minutes.
-- How sure: Seen in a real pipeline. The time saved by testing the join first is not measured. (H-103, multi-runner setup; rules: KI-75)
+- What fixed it: Join locally before the first push. Run the one-line checks of the workflow file there, which take under a minute, and then the tests over everything. The next release did that in about 12 minutes, found two faults and was green at the first start.
+- How sure: Measured, one release each. The second release was smaller, so the number of starts is no clean comparison. (H-103, multi-runner setup; rules: KI-75)
 
 <a id="h-104"></a>
 ### A failed test is known before its job ends

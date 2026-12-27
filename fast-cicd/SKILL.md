@@ -96,8 +96,9 @@ step that only prints it is never green).
 - Prove each guard with a denied case: plant the failure and watch the gate go red.
 - Wait for a run with `gh run watch <id> --exit-status` under a time limit, and do other work
   meanwhile. A waiting script of your own must stop when it cannot read the state (KI-46).
-- Work from several branches or agents: join it locally and run the tests that look at everything
-  (all pages, all languages, all routes) before the first push (KI-75).
+- Work from several branches or agents: join it locally before the first push. Run the quick checks of
+  the workflow there (`tasks.mjs`), then the tests that look at everything: all pages, all languages,
+  all routes (KI-75).
 - Do not touch runners, secrets, branch rules or deploy targets without the user's word. Do not
   push, merge or deploy for them.
 

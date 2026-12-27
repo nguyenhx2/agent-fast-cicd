@@ -158,6 +158,17 @@ green runs after that change took 38.3 and 35.8 minutes until the last job ended
 minutes of runner time. They had more tests than before and other work on the machine, so a gain for
 the whole run is not proven.
 
+### Testing the joined branch before the first push
+
+| | Before | After |
+|---|---|---|
+| Starts of the pipeline until it was green | 7 | 1 |
+| Local checks before the push | not recorded | about 12 min |
+
+One release each. The second one was smaller and had no database migration, so this is no clean
+comparison. The local round found two faults that CI would have reported, both with the one-line
+checks of the workflow file, which take under a minute.
+
 ## What did not help
 
 - Splitting the work into more jobs on a single runner.
