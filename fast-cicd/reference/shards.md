@@ -22,6 +22,8 @@ node ci/shards.mjs split   --files test-files.txt --times ci/test-times.json --s
   the jobs beside it, so measure the parts after the split.
 - Write the number of parts in one place and feed the matrix, the test command and the final proof
   from it.
+- A new test file can move other files to another part. A test that then fails for the first time
+  mostly relies on data of its old neighbours (KI-22).
 - An empty part prints no file. Make the test command run nothing then; many runners run
   everything when given no file.
 

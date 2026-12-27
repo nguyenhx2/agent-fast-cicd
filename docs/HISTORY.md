@@ -9,11 +9,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | --- | --- |
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 31 |
 | [Slow pipelines](#slow-pipelines) | 26 |
-| [Runners and caches](#runners-and-caches) | 17 |
-| [Tests](#tests) | 10 |
+| [Runners and caches](#runners-and-caches) | 18 |
+| [Tests](#tests) | 11 |
 | [Deploy and release](#deploy-and-release) | 8 |
 | [Measuring](#measuring) | 6 |
-| Total | 98 |
+| Total | 100 |
 
 ## A pipeline that ends green wrongly
 
@@ -596,6 +596,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: With the git history and the packages in the runner image, both take a stable few seconds. The same pipeline went from 48.0 to 39.5 minutes (trigger to last test job) and from 250 to 174 runner-minutes. The old pipeline, before plan and test parts, had taken 52.6 minutes and 216 runner-minutes.
 - How sure: Measured, one run each. The two earlier runs were red. Test parts were divided better at the same time, so the gain is not from the image alone. (H-092, multi-runner setup; rules: KI-44)
 
+<a id="h-099"></a>
+### A runner needs a minute between two jobs
+
+- What happened: Runners that take one job each and then start fresh needed 68 seconds from the end of a job until they were ready again. For a run of 21 jobs that is about 24 runner-minutes, beside 170 minutes of work.
+- Why: About 60 of the 68 seconds were the container runtime waiting before the restart, 3 were the connection to GitHub. Why the runtime waits that long is not proven.
+- What fixed it: Measure the time between two jobs before tuning tests, and put tiny jobs together. A shorter restart has not been tried; it touches the isolation between jobs.
+- How sure: Measured, median of 158 restarts, between 66 and 78 seconds. The 24 minutes are calculated. (H-099, multi-runner setup; rules: KI-48)
+
 ## Tests
 
 <a id="h-027"></a>
@@ -673,6 +681,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: It had passed only because the other group always ran before it in the same database service.
 - What fixed it: Let the test set up what it counts. Run the second group alone against an empty database before you run both side by side.
 - How sure: Seen in a real pipeline. (H-096, multi-runner setup; rules: KI-22)
+
+<a id="h-100"></a>
+### A new test file breaks tests in another file
+
+- What happened: A new test file made all access tokens in the shared test database look older. It passed alone. After it had moved the parts, 13 tests of another file in the same part failed.
+- Why: The parts are divided by duration, so a new file can give other files new neighbours. The new test changed rows that it had not made.
+- What fixed it: Let a test change only its own rows and clean up after itself. Running just the two files in the order of the red part on a fresh database showed the cause in one minute.
+- How sure: Seen in a real pipeline and reproduced. (H-100, multi-runner setup; rules: KI-22)
 
 ## Deploy and release
 

@@ -151,6 +151,10 @@ Queueing the long jobs first saved 3 to 5 minutes against the single run before 
 three runs one or two long jobs still waited 12 to 23 minutes, because GitHub does not hand out waiting
 jobs in the order of the queue.
 
+Runner time counts jobs only. After each job a runner needed another 68 seconds until it was ready
+again (median of 158 restarts), because it takes one job and then starts fresh. For a run of 21 jobs
+that adds about 24 minutes.
+
 ## What did not help
 
 - Splitting the work into more jobs on a single runner.

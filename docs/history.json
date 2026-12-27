@@ -1412,6 +1412,34 @@
    "used_in": [
     "KI-69"
    ]
+  },
+  {
+   "id": "H-099",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "A runner needs a minute between two jobs",
+   "what": "Runners that take one job each and then start fresh needed 68 seconds from the end of a job until they were ready again. For a run of 21 jobs that is about 24 runner-minutes, beside 170 minutes of work.",
+   "why": "About 60 of the 68 seconds were the container runtime waiting before the restart, 3 were the connection to GitHub. Why the runtime waits that long is not proven.",
+   "fix": "Measure the time between two jobs before tuning tests, and put tiny jobs together. A shorter restart has not been tried; it touches the isolation between jobs.",
+   "sure": "Measured, median of 158 restarts, between 66 and 78 seconds. The 24 minutes are calculated.",
+   "links": [],
+   "used_in": [
+    "KI-48"
+   ]
+  },
+  {
+   "id": "H-100",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "A new test file breaks tests in another file",
+   "what": "A new test file made all access tokens in the shared test database look older. It passed alone. After it had moved the parts, 13 tests of another file in the same part failed.",
+   "why": "The parts are divided by duration, so a new file can give other files new neighbours. The new test changed rows that it had not made.",
+   "fix": "Let a test change only its own rows and clean up after itself. Running just the two files in the order of the red part on a fresh database showed the cause in one minute.",
+   "sure": "Seen in a real pipeline and reproduced.",
+   "links": [],
+   "used_in": [
+    "KI-22"
+   ]
   }
  ]
 }

@@ -50,6 +50,9 @@ how many runner-minutes stayed unused.
 
 - Check that all runners really work before you count on them. In one run with more
   runners, ready jobs waited while runners were free, and the run was not faster (KI-42).
+- Runners that take one job each need time to come back. In one measured setup it was 68 seconds after
+  every job, about 24 runner-minutes for a run of 21 jobs, and no job time shows it. Measure it, and
+  put tiny jobs together (KI-48).
 - The longest job is the floor of any schedule.
 - All runners of one computer share its network and disk, and every job adds a checkout, an install
   and artifact transfers. In one measured setup a pipeline rebuilt with more jobs was not faster in

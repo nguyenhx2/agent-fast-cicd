@@ -12,10 +12,10 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | Topic | Known issues |
 | --- | --- |
 | Wrong green | 30 |
-| Slow for a reason nobody had looked for | 18 |
+| Slow for a reason nobody had looked for | 19 |
 | Runners, containers, concurrency | 18 |
 | Measuring and estimating | 5 |
-| Total | 71 |
+| Total | 72 |
 
 ## Wrong green
 
@@ -45,7 +45,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-19 | A verdict taken from the scanner's JSON report misses findings | Severity names in the report do not map one to one onto the command-line filter | Let the scanner decide with its own exit code; a second pass writes the report | rule, `reference/scans.md` |
 | KI-20 | An isolation test suite passes against a database whose protection is off | Nobody checked that the suite can fail | Negative control: switch the protection off, the suite must fail; restore; run again | rule, `reference/review.md` |
 | KI-21 | A failed step hides a later one | Steps of the first job depend on each other | Independent steps carry `if: ${{ !cancelled() }}`, so a failed plan does not skip the secret scan | `templates/ci.yml` |
-| KI-22 | Tests fail for the first time when a short job replaces a whole suite, or when two groups run side by side | The tests rely on files or data that other tests left before them | Let each test set up what it needs. Before you run two groups side by side, run each one alone against an empty database: what fails there fails side by side too. Keep the full suite in the weekly run | rule, `reference/shards.md` |
+| KI-22 | Tests fail for the first time when a short job replaces a whole suite, when two groups run side by side, or when a new test file moves the parts | The tests rely on data that other tests left, or a test changes rows it did not make in a shared database | Let each test set up what it needs, change only its own rows and clean up. To reproduce, run only the two files concerned, in the order of the red part, on a fresh database; a used one shows other errors. Before you run two groups side by side, run each one alone against an empty database. Keep the full suite in the weekly run | rule, `reference/shards.md` |
 | KI-23 | With everything in one job, a part that was skipped by its `if:` or failed under `continue-on-error` leaves the job green | A job has no notion of "selected but not run"; `conclusion` hides a failure under `continue-on-error` | The last step runs with `if: always()`, reads the `outcome` of every step from `toJSON(steps)` and judges it against the plan. Every step before it has an id. What must be there comes from the configuration (`always`, `parts`), never from the workflow that is judged. The job itself is the required check, because a cancelled job may not reach its last step | `gate.mjs` (form `steps`), `audit.mjs`, tests/steps.test.mjs |
 | KI-24 | A script that switches the work tree to the commit of the run cannot vouch for itself | It comes from whatever the work tree held before | A step written in the workflow itself compares HEAD with the commit of the run before anything is judged | `templates/ci-single-runner.yml`, tests/steps.test.mjs |
 | KI-25 | A wrapper reports success for a tool that failed | A later command (an `echo`) replaced the exit code | Take the verdict from the tool's own exit code, and check that the files it should have written exist | rule; `scan.mjs` |
@@ -74,6 +74,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-45 | A job that only reads results loads the whole repository | The checkout step was copied from the other jobs | No checkout in a job that reads results only, or only the one file it needs | rule, `templates/ci.yml` (the gate job fetches only the kit) |
 | KI-46 | An agent or script waits for a run without end and does not see that a job failed | The script could not read the state and took that for "not finished". In one case `grep -P` only printed an error, because the locale in the background was a different one | `gh run watch <id> --exit-status` under a time limit. In a script of your own read JSON with `jq`, stop on every answer you cannot read, and try it on a finished red run and on a running one first | rule, `SKILL.md` |
 | KI-47 | Two test groups side by side in one job do not make the run faster | They share the processors and the database of that job. In one setup the run took 36.5 min before and after, and each group needed over 40% longer beside the other. One run each, and the machine was busier in the second | Measure first whether one group leaves enough processors and database unused. If not, keep one after the other or move files between the parts | rule, `reference/shards.md` |
+| KI-48 | Self-hosted runners that take one job each stand still for about a minute after every job | The container restarts so that nothing of a job survives, and the container runtime waits before the restart. In one setup it took 68 s (median of 158 restarts), of which about 60 were that wait and 3 the connection to GitHub. Why the wait is so long is not proven | Measure the time from the end of a job until the runner is ready again; the container log has it. Put tiny jobs together: one of 20 s costs nearly 90. A shorter restart touches the isolation between jobs, so the owner decides | rule, `reference/runners-and-caches.md` |
 
 ## Runners, containers, concurrency
 
