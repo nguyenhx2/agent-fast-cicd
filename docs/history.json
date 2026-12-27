@@ -1,0 +1,1345 @@
+{
+ "topics": [
+  {
+   "id": "wrong-green",
+   "title": "A pipeline that ends green wrongly"
+  },
+  {
+   "id": "slow",
+   "title": "Slow pipelines"
+  },
+  {
+   "id": "runners-caches",
+   "title": "Runners and caches"
+  },
+  {
+   "id": "tests",
+   "title": "Tests"
+  },
+  {
+   "id": "deploy-release",
+   "title": "Deploy and release"
+  },
+  {
+   "id": "measuring",
+   "title": "Measuring"
+  }
+ ],
+ "entries": [
+  {
+   "id": "H-001",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "A change of one document runs the whole pipeline",
+   "what": "A corrected document took 36 min 18 s, because every job ran one after another.",
+   "why": "Nothing looked at which files had changed.",
+   "fix": "Let one plan job choose the other jobs from the changed files. An unknown path runs everything.",
+   "sure": "Measured. After the fix a push that changed documents only took 37 s, one run.",
+   "links": [],
+   "used_in": [
+    "KI-37"
+   ]
+  },
+  {
+   "id": "H-002",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "A code scan is slow because of a bind mount",
+   "what": "A code scan in a container took 614 s.",
+   "why": "The checkout was mounted from Windows into a Linux container, and every file access crossed that border.",
+   "fix": "Stream the tree into the container with git archive. The scan then took 24 s and 19 s, with nothing left out.",
+   "sure": "Measured, two runs on a runner. A local run with the same image, rules, files and findings took 30 s.",
+   "links": [],
+   "used_in": [
+    "KI-30"
+   ]
+  },
+  {
+   "id": "H-003",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "Every change waits for a report that decides nothing",
+   "what": "A second scan pass took 845 s, 39% of the run, and never blocked a merge.",
+   "why": "Report-only work sat in the path of every change.",
+   "fix": "Move it to the nightly run and to runs of everything. Lower findings are then seen up to 24 hours later.",
+   "sure": "Measured. After the fix for slow file access (H-002) the same pass takes 34 to 55 s on a runner.",
+   "links": [],
+   "used_in": [
+    "KI-35"
+   ]
+  },
+  {
+   "id": "H-004",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "The same tree is tested again after the merge",
+   "what": "A squash merge produced the tree that had just passed, and the whole pipeline ran again.",
+   "why": "The run on the main branch did not know the result of the pull request.",
+   "fix": "Reuse the result when the tree hash is identical and the API confirms that the recorded run succeeded. The secret scan still runs, because the history differs.",
+   "sure": "Measured, see H-020 and H-083.",
+   "links": [],
+   "used_in": [
+    "KI-36"
+   ]
+  },
+  {
+   "id": "H-005",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "Package install is slow because the cache is uploaded",
+   "what": "Install took 5 to 8 minutes, and the time went into saving the package store to the hosted cache.",
+   "why": "A self-hosted runner uploaded a store that was already on its own disk.",
+   "fix": "Keep the store on the disk of the runner and use no remote cache. Install then took 6 s.",
+   "sure": "Measured, one run.",
+   "links": [],
+   "used_in": [
+    "KI-31"
+   ]
+  },
+  {
+   "id": "H-006",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "Dependencies are gone after each checkout",
+   "what": "On a self-hosted runner each job installed its dependencies from nothing.",
+   "why": "The checkout action with clean: true deletes untracked files, the dependency folder included.",
+   "fix": "Set clean: false and add a clean step that keeps only what is safe. Dependencies and the build cache then survive between jobs.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-32"
+   ]
+  },
+  {
+   "id": "H-007",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A secret scan is green after scanning 0 commits",
+   "what": "The log said that 0 commits were scanned, and the job passed.",
+   "why": "git failed inside the container because of a linked worktree or file ownership, and the scanner still ended with exit code 0.",
+   "fix": "Compare the number of scanned commits with the number of commits in the range.",
+   "sure": "Seen in a real pipeline. The fix was tried on a local machine (H-024).",
+   "links": [],
+   "used_in": [
+    "KI-06"
+   ]
+  },
+  {
+   "id": "H-008",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A code scan reads fewer files and says nothing",
+   "what": "Fewer files were scanned than the repository holds, without a message.",
+   "why": "Possible causes are export-ignore in .gitattributes, a memory limit, and ignore rules that differ outside a git repository.",
+   "fix": "Compare the number of scan targets with the number of tracked files.",
+   "sure": "Seen in a real pipeline. With the check in place, two runs scanned every tracked file.",
+   "links": [],
+   "used_in": [
+    "KI-09"
+   ]
+  },
+  {
+   "id": "H-009",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A completeness limit in per cent is too wide",
+   "what": "A scan was allowed to miss 5% of the files. In a tree with thousands of files that is a whole folder.",
+   "why": "The limit was a share of the tree.",
+   "fix": "Allow a small fixed number of missing files, and print their names.",
+   "sure": "Found in review, before anything was missed.",
+   "links": [],
+   "used_in": [
+    "KI-10"
+   ]
+  },
+  {
+   "id": "H-010",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A check reads build output that does not exist yet",
+   "what": "A check failed at once after steps had been changed to run side by side. With a looser order it could have read half-written output and passed.",
+   "why": "Nobody had written down which check reads the output of which task.",
+   "fix": "Let each task name what it reads and writes, and derive the order from that.",
+   "sure": "Seen in a real pipeline. The case without build output was tried on a runner and ended red (H-022).",
+   "links": [],
+   "used_in": [
+    "KI-13"
+   ]
+  },
+  {
+   "id": "H-011",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Two parallel tasks write the same generated files",
+   "what": "Type check and build of a web application disturbed each other when they ran together.",
+   "why": "Both write the same generated module.",
+   "fix": "Never run tasks together that write to the same place.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-14"
+   ]
+  },
+  {
+   "id": "H-012",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A check is skipped although a file it reads has changed",
+   "what": "A check was planned for API changes only. A web change could break it without anybody seeing it.",
+   "why": "The check also scans the web source.",
+   "fix": "Add a check to every lane whose files it reads.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-12"
+   ]
+  },
+  {
+   "id": "H-013",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A documents-only push hides a red run",
+   "what": "The main branch looked green although the code change before it had failed.",
+   "why": "The push was compared with the commit before it. A force push had the same effect.",
+   "fix": "Start the comparison at the last commit that passed. Without a usable record, run everything.",
+   "sure": "Seen in a real pipeline. The fix was tried on a runner: a documents-only push after a red run was red, and after a cancelled run the unfinished checks ran.",
+   "links": [],
+   "used_in": [
+    "KI-01",
+    "KI-02"
+   ]
+  },
+  {
+   "id": "H-014",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Lint stays green after a rule became stricter",
+   "what": "Files that broke the new rule were not reported.",
+   "why": "The kept build cache contained the lint cache.",
+   "fix": "Delete the lint cache in the clean step.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-15"
+   ]
+  },
+  {
+   "id": "H-015",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A type build writes nothing",
+   "what": "The output folder was gone, and the compiler did not fill it again.",
+   "why": "The incremental build information had been kept.",
+   "fix": "Delete build output and incremental information together.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-16"
+   ]
+  },
+  {
+   "id": "H-016",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Skipping the whole workflow also skips the secret scan",
+   "what": "A change of documents ran without any check for credentials.",
+   "why": "The workflow used paths-ignore. A skip instruction in a commit message has the same effect.",
+   "fix": "Always start the workflow and decide for each job. A scheduled scan of the history is the net behind it.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-11"
+   ]
+  },
+  {
+   "id": "H-017",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "The scanner's report cannot stand in for its verdict",
+   "what": "One scan pass was meant to give both the report and the blocking result.",
+   "why": "The severity names in the JSON report do not match the command-line filter one to one.",
+   "fix": "Run two passes and let the scanner's own exit code decide.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-19"
+   ]
+  },
+  {
+   "id": "H-018",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "Running tasks side by side shortens a full run",
+   "what": "A full run took 36 min 18 s with all jobs in a row.",
+   "why": "",
+   "fix": "Use a plan, scans that read from a stream, tasks side by side and one gate. The jobs then added up to 8 min 28 s, and trigger to end took 12 min 15 s because a second run shared the only runner.",
+   "sure": "Measured, one run.",
+   "links": [],
+   "used_in": [
+    "KI-41"
+   ]
+  },
+  {
+   "id": "H-019",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "A full run on one runner in 9 minutes",
+   "what": "The rebuilt pipeline of H-018 was measured a second time with every job. The jobs added up to 6 min 9 s, and trigger to end took 8 min 57 s.",
+   "why": "Part of the difference is a runner that stood idle between dependent jobs (H-021).",
+   "fix": "",
+   "sure": "Measured, one run, with less load than the first.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-020",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "A push after a merge reuses the result",
+   "what": "The push after a merge repeated the full 36 min 18 s, although the same tree had just passed.",
+   "why": "",
+   "fix": "Skip build, tests and code scan with the reason that this tree has passed. The push then took 2 min 47 s, and a part of that was a secret scan of the whole history, because no passed commit was on record.",
+   "sure": "Measured, one run. H-083 has the time with a record.",
+   "links": [],
+   "used_in": [
+    "KI-36",
+    "KI-41"
+   ]
+  },
+  {
+   "id": "H-021",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A single runner stands idle between dependent jobs",
+   "what": "The only runner had no work for about a minute between two jobs, with nothing else in the queue.",
+   "why": "A job that became ready only because the previous one ended (a needs edge) was accepted after 66 s, both times. A job that was already queued was accepted after 1 s.",
+   "fix": "With one runner, put the work into one job with steps, and let a last step compare every result with the plan (H-082). With several runners, separate jobs may still win.",
+   "sure": "Observed twice for each kind, and a later run had no such wait (H-083). A search found no public report of the same behaviour.",
+   "links": [],
+   "used_in": [
+    "KI-43"
+   ]
+  },
+  {
+   "id": "H-022",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Red case: build output is missing",
+   "what": "A check reads output that has not been built.",
+   "why": "",
+   "fix": "The build job and the gate must end red.",
+   "sure": "Tried on a runner: both were red.",
+   "links": [],
+   "used_in": [
+    "KI-13"
+   ]
+  },
+  {
+   "id": "H-023",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Red case: a selected job is cancelled",
+   "what": "A job that the plan had selected is cancelled while the run is going on.",
+   "why": "",
+   "fix": "The gate must fail.",
+   "sure": "Tried on a runner: the gate failed and the run ended as cancelled.",
+   "links": [],
+   "used_in": [
+    "KI-04"
+   ]
+  },
+  {
+   "id": "H-024",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Red case: git cannot read the commit range",
+   "what": "A secret scan is given a commit range that does not exist.",
+   "why": "",
+   "fix": "The scan must end red when it cannot read the range.",
+   "sure": "Tried on a local machine: exit code 1. A clean range ended with exit code 0 and the right number of commits.",
+   "links": [],
+   "used_in": [
+    "KI-06"
+   ]
+  },
+  {
+   "id": "H-025",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Red case: a secret is added and removed again",
+   "what": "One commit adds a secret and the next removes it. The final difference no longer shows it.",
+   "why": "",
+   "fix": "Scan every commit of the range and end red, with the value redacted.",
+   "sure": "Tried on a local machine: found, exit code 1. It was not tried on a runner on purpose, because a pushed secret would keep the branch and the scheduled scan red.",
+   "links": [],
+   "used_in": [
+    "KI-08"
+   ]
+  },
+  {
+   "id": "H-026",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Red case: a planted flaw in the code",
+   "what": "A request value is evaluated as code.",
+   "why": "",
+   "fix": "The code scan must block it.",
+   "sure": "Tried on a local machine: one blocking finding, exit code 1.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-027",
+   "topic": "tests",
+   "source": "one-runner",
+   "title": "A data isolation suite must fail when the protection is off",
+   "what": "A suite that tests data isolation has to fail when the protection it tests is off. Otherwise its green result says nothing.",
+   "why": "",
+   "fix": "Let the job switch the protection off and expect a failure. Then restore the protection and run the suite again.",
+   "sure": "Tried on a runner, two runs: the step worked as expected.",
+   "links": [],
+   "used_in": [
+    "KI-20"
+   ]
+  },
+  {
+   "id": "H-028",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A job without a time limit blocks the only runner",
+   "what": "One job held the only runner for a day, and nothing else could run.",
+   "why": "timeout-minutes was missing. The default is 360 minutes for a job, and a self-hosted runner can wait longer.",
+   "fix": "Give every job a time limit.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-50"
+   ]
+  },
+  {
+   "id": "H-029",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A nightly run started by hand cancels the main branch run",
+   "what": "The run of the main branch was cancelled when somebody started the nightly run by hand.",
+   "why": "Both were in the same concurrency group.",
+   "fix": "Give scheduled and manual runs groups of their own.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-51"
+   ]
+  },
+  {
+   "id": "H-030",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A third run evicts the second",
+   "what": "The second run ended as cancelled without a fault of its own.",
+   "why": "A shared database name was protected with a concurrency group, and GitHub keeps one pending run for each group by default.",
+   "fix": "Give each run its own container project, database and port, so that no lock is needed.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-52"
+   ]
+  },
+  {
+   "id": "H-031",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "Every bash step fails on a Windows runner",
+   "what": "All bash steps failed after the runner had been started from a logon task.",
+   "why": "The WSL launcher came before Git Bash on PATH.",
+   "fix": "Put Git Bash first on PATH.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-54"
+   ]
+  },
+  {
+   "id": "H-032",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A verbose secret scan crashes the runner",
+   "what": "The runner crashed during a secret scan with the verbose flag.",
+   "why": "The output covered the whole history.",
+   "fix": "Leave the verbose flag out and write a redacted report to a file.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-55"
+   ]
+  },
+  {
+   "id": "H-033",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A fast checkout script deletes uncommitted edits",
+   "what": "A checkout script made for CI was run by hand in a working copy, and uncommitted edits were lost.",
+   "why": "The script switches to the fetched commit by force.",
+   "fix": "Let the script refuse to run outside CI and on a tree with changes.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-58"
+   ]
+  },
+  {
+   "id": "H-034",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A checkout script cannot vouch for itself",
+   "what": "The script that switches to the commit of the run can itself be wrong, and then the wrong code is tested.",
+   "why": "The script comes from whatever the workspace held before.",
+   "fix": "Add a step written in the workflow itself that compares HEAD with the commit of the run after the switch.",
+   "sure": "Found in review.",
+   "links": [],
+   "used_in": [
+    "KI-24"
+   ]
+  },
+  {
+   "id": "H-035",
+   "topic": "deploy-release",
+   "source": "one-runner",
+   "title": "A release script does not fail closed",
+   "what": "A draft of a release script asked for no approval and for no green gate of the commit.",
+   "why": "It also did not check for the tip of the main branch, for a named environment, or for a service that depends on a migration that was not selected.",
+   "fix": "Make all five a condition, and let the script refuse when one is missing.",
+   "sure": "Found in review, before a release.",
+   "links": [],
+   "used_in": [
+    "KI-64"
+   ]
+  },
+  {
+   "id": "H-036",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A reviewer who wrote nothing finds the gaps",
+   "what": "The author held a pipeline for finished. A reviewer who had written none of it found three serious gaps.",
+   "why": "",
+   "fix": "Let one agent build, a second model answer the same question on its own, and a third review with one question: can this end green wrongly?",
+   "sure": "Seen once. The gaps were closed, and a second review passed.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-037",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "Scanning only the difference to save time",
+   "what": "Scanning only the changed code was proposed for a slow code scan.",
+   "why": "The scan was slow because of a bind mount (H-002).",
+   "fix": "Dropped: after that fix the full scan takes about half a minute, so nothing had to be weakened.",
+   "sure": "The time of the full scan is measured. Scanning only the difference was not tried.",
+   "links": [],
+   "used_in": [
+    "KI-30"
+   ]
+  },
+  {
+   "id": "H-038",
+   "topic": "deploy-release",
+   "source": "one-runner",
+   "title": "A merge queue has a price",
+   "what": "A merge queue was considered for the main branch.",
+   "why": "It needs required checks and, for a private repository, an enterprise plan. It also adds a run before each merge.",
+   "fix": "Dropped for these reasons.",
+   "sure": "Documented by the linked page, not tried.",
+   "links": [
+    "https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue"
+   ],
+   "used_in": []
+  },
+  {
+   "id": "H-039",
+   "topic": "measuring",
+   "source": "one-runner",
+   "title": "Not measured yet: small changes and red cases in one job",
+   "what": "Two things have no measurement for the form with a single job: changes to documents or web only, and the cases that must end red.",
+   "why": "",
+   "fix": "Open: both still have to be run on a runner.",
+   "sure": "Open: not tried yet.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-040",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "Every merge repeats the whole run",
+   "what": "After each merge the same jobs ran again on the main branch and took as long as before.",
+   "why": "The merge commit had exactly the files of the tested branch.",
+   "fix": "Let a small workflow compare the two trees and ask the API for a successful run; if both agree, nothing runs again. When anything is unclear, everything runs.",
+   "sure": "The identical trees were confirmed on recorded merges. The time after the fix is not measured yet.",
+   "links": [],
+   "used_in": [
+    "KI-36"
+   ]
+  },
+  {
+   "id": "H-041",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "A corrected sentence costs 45 minutes",
+   "what": "Any kind of change took 44.9 and 51.1 minutes from trigger to end, a corrected sentence included.",
+   "why": "Nothing selected the jobs by changed files.",
+   "fix": "Let a first job choose the long parts. It lists the folders that a part does not read, and any other change runs the part.",
+   "sure": "The old time is measured, two runs. The time after the fix is not measured yet.",
+   "links": [],
+   "used_in": [
+    "KI-37"
+   ]
+  },
+  {
+   "id": "H-042",
+   "topic": "wrong-green",
+   "source": "multi-runner",
+   "title": "A hand-written list of unread folders is wrong",
+   "what": "A list named the folders that a part of the pipeline does not read. The tests opened files in several of them.",
+   "why": "The list had been written after a manual search.",
+   "fix": "Add a test that searches the test sources for paths they open and fails when one lies in a folder listed as unread.",
+   "sure": "Seen in a real pipeline. The test cannot see paths that are put together while the program runs.",
+   "links": [],
+   "used_in": [
+    "KI-12"
+   ]
+  },
+  {
+   "id": "H-043",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "Tests that are known to fail slow down every pull request",
+   "what": "Four jobs of 7 to 11 minutes each ran tests with accepted failures.",
+   "why": "Each accepted failure waited for its time limit: 315 to 519 s, while the tests that must pass needed 5 to 20 s.",
+   "fix": "Run the required tests in every pull request in one job. Run the known failures at night and whenever a change touches them.",
+   "sure": "The old times are measured. The saving of 35 to 60 runner-minutes for each pull request is calculated from them, not run.",
+   "links": [],
+   "used_in": [
+    "KI-34"
+   ]
+  },
+  {
+   "id": "H-044",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "A small change runs an hour of unrelated tests",
+   "what": "A change of the web application ran about an hour of API tests.",
+   "why": "",
+   "fix": "Run only the API tests that open web files, 3.5 minutes in total. Generate the list from the sources and keep it true with a test.",
+   "sure": "Calculated from recorded test times, not run. Tests that depend on others running before them can show up here first.",
+   "links": [],
+   "used_in": [
+    "KI-22"
+   ]
+  },
+  {
+   "id": "H-045",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "Checkout takes minutes in every job",
+   "what": "Checkout took 23 to 119 s in each job of a normal run, and up to 762 s in a slow run.",
+   "why": "Every job loaded the full history.",
+   "fix": "Load the history only in the job that reads it.",
+   "sure": "The checkout times are measured. The gain from the fix is not recorded.",
+   "links": [],
+   "used_in": [
+    "KI-33"
+   ]
+  },
+  {
+   "id": "H-046",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "Two runs at once push a job over its time limit",
+   "what": "A browser job was stopped at its limit of 20 minutes.",
+   "why": "Two runs shared one computer.",
+   "fix": "Let a new push cancel the older run of the same pull request.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-53"
+   ]
+  },
+  {
+   "id": "H-047",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "Test parts of very different length",
+   "what": "Slow tests were divided into three parts, and the longest had 20.2 minutes of tests.",
+   "why": "",
+   "fix": "Divide whole files by recorded time, longest first, always into the emptiest part; five parts give 12.9 minutes. Let a last job prove that every test ran in exactly one part.",
+   "sure": "Both times are calculated from recorded test times. In one real run the five parts took 22 to 27 minutes.",
+   "links": [],
+   "used_in": [
+    "KI-17",
+    "KI-39"
+   ]
+  },
+  {
+   "id": "H-048",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "One more test part brings almost nothing",
+   "what": "A sixth part for the API tests was considered.",
+   "why": "The longest test file takes 9.2 minutes and sets the limit.",
+   "fix": "Dropped: 12.3 minutes instead of 12.9.",
+   "sure": "Calculated from recorded test times, not run.",
+   "links": [],
+   "used_in": [
+    "KI-39"
+   ]
+  },
+  {
+   "id": "H-049",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "Holding short jobs back so that long ones start first",
+   "what": "Short jobs were to wait so that the long jobs get a runner first.",
+   "why": "GitHub has no order of its own, only needs.",
+   "fix": "Dropped: 3 to 4 minutes better for API changes, 1 to 2 worse for web changes and 2 to 3 worse for documents.",
+   "sure": "Simulated from recorded job times, not run.",
+   "links": [],
+   "used_in": [
+    "KI-72"
+   ]
+  },
+  {
+   "id": "H-050",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "Another browser engine for page tests",
+   "what": "Another browser engine was considered for page tests.",
+   "why": "Starting the browser is a small part of the time, and the tests check what people see in Chrome.",
+   "fix": "Dropped for these reasons.",
+   "sure": "Read about, not tried.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-051",
+   "topic": "measuring",
+   "source": "multi-runner",
+   "title": "A simulation from recorded job times can match",
+   "what": "A script put recorded job times into another schedule. It gave 43.9 and 48.4 minutes, and the real runs took 44.9 and 50.3 from the first job to the last.",
+   "why": "",
+   "fix": "Check a simulation against runs that you have measured before you use it. H-052 shows a case where it was wrong.",
+   "sure": "Measured, two runs.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-052",
+   "topic": "measuring",
+   "source": "multi-runner",
+   "title": "A simulation can be wrong by 13 minutes",
+   "what": "The simulation gave 40.6 minutes, and the real run took 53.4 from the first job to the last.",
+   "why": "Runners took jobs late or were not all available at the start; the reason was not recorded. Slow jobs are ruled out, because the simulation used the job times of the same run.",
+   "fix": "Never show a simulated value as a result. Read the average number of jobs at once beside the peak.",
+   "sure": "Measured, one run. The run was red, with one job stopped at its time limit.",
+   "links": [],
+   "used_in": [
+    "KI-70"
+   ]
+  },
+  {
+   "id": "H-053",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "More runners do not make the run faster",
+   "what": "A run with 6 runners took 53.5 minutes from trigger to end, against 44.9 and 51.1 with 4.",
+   "why": "All six worked at the same time only late in the run, and the last job to end was one that had waited.",
+   "fix": "Check that all runners really work before you count on them.",
+   "sure": "Measured, one run on a slightly different version of the pipeline. No rule about the number of runners follows from it.",
+   "links": [],
+   "used_in": [
+    "KI-42"
+   ]
+  },
+  {
+   "id": "H-054",
+   "topic": "measuring",
+   "source": "multi-runner",
+   "title": "The same pipeline takes 45 minutes or 120",
+   "what": "Four runs of one pipeline took 44.9, 51.1, 81.9 and 120.1 minutes.",
+   "why": "In one slow run the time went into checkouts of up to 762 s and artifact downloads of up to 254 s. In the other no job ran at all for a long time, and the reason is not established.",
+   "fix": "Write the date, the number of runs and the conditions beside each number.",
+   "sure": "Measured, one run for each number.",
+   "links": [],
+   "used_in": [
+    "KI-71"
+   ]
+  },
+  {
+   "id": "H-055",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "A pipeline with more jobs is not faster",
+   "what": "A pipeline rebuilt with more jobs took 49.9 minutes in its first run, against 44.9 and 51.1 before. It used more runner-minutes: 250 against 159.2 and 176.7.",
+   "why": "Checkouts, package installs and artifact transfers took 74 of 250 runner-minutes, against 21 of 216 in a run of the old pipeline. Whether the network was slower at that hour or more jobs downloaded at once was not separated; certain is only that download time swings a lot (longest checkout 76 s in one run, 593 s in another).",
+   "fix": "Put the git history and the packages into the runner image, see H-092.",
+   "sure": "Measured, one run each.",
+   "links": [],
+   "used_in": [
+    "KI-44"
+   ]
+  },
+  {
+   "id": "H-056",
+   "topic": "wrong-green",
+   "source": "own-tests",
+   "title": "A secret in a merge commit is missed",
+   "what": "A secret scanner run with --all ended with exit code 0 and reported no leaks, although a merge commit held a secret.",
+   "why": "git log shows no difference for a merge by default, so the scanner gets nothing to read. The option --cc does not help either.",
+   "fix": "Compare every merge with its first parent, with --diff-merges=first-parent or -m. A scan of a whole history then took 174 s instead of 165 s.",
+   "sure": "Reproduced on a local machine: missed without the option, found with it.",
+   "links": [],
+   "used_in": [
+    "KI-07"
+   ]
+  },
+  {
+   "id": "H-057",
+   "topic": "runners-caches",
+   "source": "own-tests",
+   "title": "A container survives the end of its client",
+   "what": "A container still ran after its docker run client had been killed.",
+   "why": "Ending the client does not end the container.",
+   "fix": "Give containers names and remove them with docker rm -f in a step with if: always().",
+   "sure": "Reproduced on a local Windows machine. Not tested with a cancelled job on GitHub or on Linux.",
+   "links": [],
+   "used_in": [
+    "KI-56"
+   ]
+  },
+  {
+   "id": "H-058",
+   "topic": "wrong-green",
+   "source": "own-tests",
+   "title": "Does the artifact API accept a similar name?",
+   "what": "A pipeline that reuses a result by its artifact name must not accept a similar name.",
+   "why": "",
+   "fix": "The API of GitHub matches the full name exactly. A part of the name finds nothing.",
+   "sure": "Tried against a public repository.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-059",
+   "topic": "wrong-green",
+   "source": "own-tests",
+   "title": "A wrapper reports success for a failed tool",
+   "what": "A wrapper script ended with exit code 0 although the tool inside had stopped with an error.",
+   "why": "A later echo replaced the exit code.",
+   "fix": "Check for the files that the tool should have written.",
+   "sure": "Found by reading the log.",
+   "links": [],
+   "used_in": [
+    "KI-25"
+   ]
+  },
+  {
+   "id": "H-060",
+   "topic": "measuring",
+   "source": "own-tests",
+   "title": "A cause is written down that the data rule out",
+   "what": "A slow run was explained by jobs that slow each other down. The recorded data ruled that out (H-052).",
+   "why": "The explanation sounded right, and nobody checked it against the way the simulation works.",
+   "fix": "State a cause only when the data support it. Otherwise write that the reason was not recorded.",
+   "sure": "Found in review of a draft.",
+   "links": [],
+   "used_in": [
+    "KI-74"
+   ]
+  },
+  {
+   "id": "H-061",
+   "topic": "deploy-release",
+   "source": "public-report",
+   "title": "tj-actions/changed-files: version tags pointed to malicious code",
+   "what": "CI secrets could be printed into the logs of workflows that used the action.",
+   "why": "Existing version tags were moved to a malicious commit.",
+   "fix": "Pin actions to a full commit hash, and replace secrets that may have been exposed.",
+   "sure": "Documented by the linked reports (CVE-2025-30066).",
+   "links": [
+    "https://github.com/advisories/GHSA-mrrh-fwg8-r2c3",
+    "https://docs.github.com/en/actions/reference/security/secure-use"
+   ],
+   "used_in": [
+    "KI-65"
+   ]
+  },
+  {
+   "id": "H-062",
+   "topic": "deploy-release",
+   "source": "public-report",
+   "title": "Ultralytics: a poisoned build cache reached a release",
+   "what": "Malicious versions of a Python package were published through the project's own workflow.",
+   "why": "The attack used the GitHub Actions cache of the build. A second wave used an API token that had not been revoked.",
+   "fix": "Use no shared cache and no pull_request_target in build and release workflows. Use trusted publishing in place of stored tokens.",
+   "sure": "Documented by the linked report.",
+   "links": [
+    "https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/"
+   ],
+   "used_in": [
+    "KI-61"
+   ]
+  },
+  {
+   "id": "H-063",
+   "topic": "deploy-release",
+   "source": "public-report",
+   "title": "TanStack: a fork wrote into the cache that the release read",
+   "what": "84 malicious versions of 42 npm packages were published within about six minutes.",
+   "why": "A pull_request_target workflow ran code from a fork, a cache was shared across that border, and a token was read from the runner's memory. The setting permissions: contents: read does not stop a cache write.",
+   "fix": "Run no code from forks in trusted workflows, pin actions by commit, and purge the caches.",
+   "sure": "Documented by the linked report. No npm token was stolen, and the release workflow itself had not been changed.",
+   "links": [
+    "https://tanstack.com/blog/npm-supply-chain-compromise-postmortem"
+   ],
+   "used_in": [
+    "KI-61"
+   ]
+  },
+  {
+   "id": "H-064",
+   "topic": "deploy-release",
+   "source": "public-report",
+   "title": "Nx: a pull request title was run as code",
+   "what": "Malicious versions of the packages were on npm for about four hours.",
+   "why": "A pull_request_target workflow printed the title without protection, and the token could write.",
+   "fix": "Use a read-only token, trusted publishing, and approval by a person for each release.",
+   "sure": "Documented by the linked report.",
+   "links": [
+    "https://nx.dev/blog/s1ngularity-postmortem"
+   ],
+   "used_in": [
+    "KI-66"
+   ]
+  },
+  {
+   "id": "H-065",
+   "topic": "runners-caches",
+   "source": "public-report",
+   "title": "PyTorch: a fork could run code on self-hosted runners",
+   "what": "Researchers showed that they could reach secrets of the project, and reported it responsibly.",
+   "why": "Pull requests of earlier contributors ran without approval on runners that keep their state.",
+   "fix": "Use GitHub's runners for pull requests from forks, and require approval for all outside contributors. GitHub's own guide says that self-hosted runners should almost never be used for public repositories.",
+   "sure": "Documented by the linked reports.",
+   "links": [
+    "https://johnstawinski.com/2024/01/11/playing-with-fire-how-we-executed-a-critical-supply-chain-attack-on-pytorch/",
+    "https://docs.github.com/en/actions/reference/security/secure-use"
+   ],
+   "used_in": [
+    "KI-60"
+   ]
+  },
+  {
+   "id": "H-066",
+   "topic": "deploy-release",
+   "source": "public-report",
+   "title": "Codecov: a script that CI downloaded had been changed",
+   "what": "A line added to the uploader script sent the environment variables of CI jobs to another server.",
+   "why": "A fault in the creation of a Docker image exposed the credential that was needed to change the script.",
+   "fix": "Compare downloads with a published checksum before running them.",
+   "sure": "Documented by the linked report.",
+   "links": [
+    "https://about.codecov.io/security-update/"
+   ],
+   "used_in": [
+    "KI-67"
+   ]
+  },
+  {
+   "id": "H-067",
+   "topic": "wrong-green",
+   "source": "public-report",
+   "title": "A last job that only lists the others is skipped when one fails",
+   "what": "The required check is satisfied although a job failed.",
+   "why": "GitHub reports a skipped job as a success.",
+   "fix": "Let the last job always run and check each result.",
+   "sure": "Documented by the linked article.",
+   "links": [
+    "https://jakewharton.com/fan-in-to-a-single-required-github-action/"
+   ],
+   "used_in": [
+    "KI-03"
+   ]
+  },
+  {
+   "id": "H-068",
+   "topic": "slow",
+   "source": "public-report",
+   "title": "Shopify: from 45 to 18 minutes",
+   "what": "A pipeline with more than 170,000 tests took 45 minutes at the 95th percentile.",
+   "why": "Starting containers was slow because of the disk, and preparation took about two thirds of the time.",
+   "fix": "Find the cause first, skip steps whose inputs did not change, and choose tests more precisely. The time fell to 18 minutes at the 95th percentile.",
+   "sure": "Documented by the linked article. It calls switching off tests that hung a last resort.",
+   "links": [
+    "https://shopify.engineering/faster-shopify-ci"
+   ],
+   "used_in": []
+  },
+  {
+   "id": "H-069",
+   "topic": "tests",
+   "source": "public-report",
+   "title": "Meta: a model chooses the tests",
+   "what": "Every test that depended on a change ran.",
+   "why": "",
+   "fix": "A trained model predicts which tests can find a fault. It runs a third of the dependent tests and catches more than 99.9% of the regressions before other engineers see them.",
+   "sure": "Documented by the linked article. A small part is missed, so a full run is still needed.",
+   "links": [
+    "https://engineering.fb.com/2018/11/21/developer-tools/predictive-test-selection/"
+   ],
+   "used_in": []
+  },
+  {
+   "id": "H-070",
+   "topic": "tests",
+   "source": "public-report",
+   "title": "CircleCI: a division by time can still be uneven",
+   "what": "One test part takes much longer than the others, although the tests were divided by recorded time.",
+   "why": "New files have no recorded time, times change between runs, and one long file cannot be divided.",
+   "fix": "Refresh the times, and split the longest file.",
+   "sure": "Documented by the linked article. In its example a file of 5 minutes sets the limit for two parts and for three.",
+   "links": [
+    "https://support.circleci.com/en/articles/15090953-i-have-split-my-tests-by-timing-but-why-is-the-split-not-even"
+   ],
+   "used_in": [
+    "KI-39"
+   ]
+  },
+  {
+   "id": "H-071",
+   "topic": "slow",
+   "source": "public-report",
+   "title": "Docker: files belong in the Linux file system",
+   "what": "Containers read files from the Windows file system slowly.",
+   "why": "",
+   "fix": "Keep the source in the Linux file system.",
+   "sure": "Documented by the linked page, without numbers. H-002 has a measurement.",
+   "links": [
+    "https://docs.docker.com/desktop/features/wsl/best-practices/"
+   ],
+   "used_in": [
+    "KI-30"
+   ]
+  },
+  {
+   "id": "H-072",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "A change of web, API and database in about 7 minutes",
+   "what": "A pull request with web, API and a database migration needs every job. Before the rebuild (H-018) such a run took 36 min 18 s of work.",
+   "why": "The gaps between jobs were short because another run kept the runner busy, which fits the cause in H-021.",
+   "fix": "In the rebuilt pipeline the jobs added up to 5 min 45 s, and trigger to end took 6 min 53 s.",
+   "sure": "Measured, one run.",
+   "links": [],
+   "used_in": [
+    "KI-43"
+   ]
+  },
+  {
+   "id": "H-073",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "Red case: a selected step did not run",
+   "what": "A step skipped by its condition leaves a job green, and so does a failure under continue-on-error.",
+   "why": "",
+   "fix": "Let the last step read the outcome of every step and compare it with the plan. A step that is skipped, missing, failed or run although it was left out must end red.",
+   "sure": "Tried on a local machine with made-up step results: all red. Not yet proven on a runner.",
+   "links": [],
+   "used_in": [
+    "KI-18"
+   ]
+  },
+  {
+   "id": "H-074",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A failed teardown leaves a container behind",
+   "what": "A container stayed after the job, and nobody saw that the teardown had failed.",
+   "why": "The teardown ended with || true, which hides every error.",
+   "fix": "Let a failed teardown make the job red. Before the next run, remove what an earlier run left, but only when the API says that this run is over and the workspace is the same.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-57"
+   ]
+  },
+  {
+   "id": "H-075",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A local environment file replaces the credentials of the job",
+   "what": "An environment file from development was able to reach the checkout of a job.",
+   "why": "The database scripts load such a file with priority.",
+   "fix": "Let the job refuse to start when the file is present, and create throwaway credentials for each run.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-63"
+   ]
+  },
+  {
+   "id": "H-076",
+   "topic": "runners-caches",
+   "source": "one-runner",
+   "title": "A kept workspace has stale files or a leftover lock",
+   "what": "A workspace that survives between jobs can hold old files or a leftover index.lock, or it can lack the commit.",
+   "why": "",
+   "fix": "Check each case in the fast checkout, and fall back to the checkout action. The fast checkout saves about 20 s for each job.",
+   "sure": "Seen in a real pipeline. The saving is a rough value.",
+   "links": [],
+   "used_in": [
+    "KI-59"
+   ]
+  },
+  {
+   "id": "H-077",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A failed check suppresses the secret scan",
+   "what": "The secret scan did not run when an earlier check in the same job failed.",
+   "why": "A step does not run after a failed one unless it says so.",
+   "fix": "Give independent steps the condition if: ${{ !cancelled() }}.",
+   "sure": "Seen in a real pipeline, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-21"
+   ]
+  },
+  {
+   "id": "H-078",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "More test parts change nothing when all runners are busy",
+   "what": "With 4 runners a division into more parts gave 44.8 and 49.5 minutes, against 43.9 and 48.4 for the old one.",
+   "why": "All runners were busy anyway.",
+   "fix": "Count the runners that really work before you add parts.",
+   "sure": "Simulated from recorded job times, not run.",
+   "links": [],
+   "used_in": [
+    "KI-38"
+   ]
+  },
+  {
+   "id": "H-079",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "A shared build costs more time than it saves",
+   "what": "All browser jobs waited for one shared build and then needed 60 to 94 s each to load it.",
+   "why": "Loading took longer than building, which takes about half a minute.",
+   "fix": "Let each job build for itself, and share a build only when loading it is faster. Building again in each job took 3.8 minutes in total, and moving the build output between jobs took 8.8.",
+   "sure": "Measured, one run each.",
+   "links": [],
+   "used_in": [
+    "KI-40"
+   ]
+  },
+  {
+   "id": "H-080",
+   "topic": "deploy-release",
+   "source": "one-runner",
+   "title": "A merge is reported before it has happened",
+   "what": "A merge was reported as done, and the merge command had failed.",
+   "why": "The report went out in the same step as the command. The message file came from a shell process substitution, a path that the GitHub CLI on Windows cannot open.",
+   "fix": "Count a merge only after the state of the pull request has been read and the commit is on the main branch. Report after that check, and hand the message over as a real file.",
+   "sure": "Seen once. The merge worked with a real file.",
+   "links": [],
+   "used_in": [
+    "KI-26"
+   ]
+  },
+  {
+   "id": "H-081",
+   "topic": "measuring",
+   "source": "one-runner",
+   "title": "Job times added by hand are wrong",
+   "what": "A sum of 6 min 25 s was reported, and the listed jobs add up to 5 min 45 s.",
+   "why": "Start and end times had been added by hand.",
+   "fix": "Let a script compute durations from the timestamps of the API. Take the time of the jobs and the time from trigger to end from the same query.",
+   "sure": "Found by adding the parts before the number was published.",
+   "links": [],
+   "used_in": [
+    "KI-73"
+   ]
+  },
+  {
+   "id": "H-082",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "One job is faster than several on a single runner",
+   "what": "On one runner a full run with several jobs took 8 min 57 s from trigger to end, with 6 min 9 s of work.",
+   "why": "The runner stood idle between dependent jobs (H-021).",
+   "fix": "Put plan, scans, build and tests into one job as steps, with tasks side by side and a last step that compares every result with the plan. The run then took 4 min 27 s from trigger to end.",
+   "sure": "Measured, one run each. The build cache was warm in the faster run, so no fixed factor follows from it.",
+   "links": [],
+   "used_in": [
+    "KI-43"
+   ]
+  },
+  {
+   "id": "H-083",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "A push after a merge in 45 seconds",
+   "what": "A push after a merge took 2 min 47 s although its tree had already passed (H-020).",
+   "why": "No passed commit was on record, so the secret scan read the whole history.",
+   "fix": "With a passed commit on record, only the new commits are scanned for secrets and everything else is skipped with a reason. The push then took 45 s from trigger to end.",
+   "sure": "Measured, one run each.",
+   "links": [],
+   "used_in": [
+    "KI-36",
+    "KI-43"
+   ]
+  },
+  {
+   "id": "H-084",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A result is reused for a tree that was never tested",
+   "what": "A record named a tree as passed, and nobody checked which tree the run behind it had tested.",
+   "why": "Only the result of the run was confirmed.",
+   "fix": "Read the tree of the run's head commit from the API and require that it equals the tree of the push. After the merge of a pull request that was behind its base, everything then runs again.",
+   "sure": "Found in review.",
+   "links": [],
+   "used_in": [
+    "KI-36"
+   ]
+  },
+  {
+   "id": "H-085",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "The last step trusts the workflow that it judges",
+   "what": "A scan step had been removed from the workflow. The last step did not miss it, and the run would have been green.",
+   "why": "The list to compare with came from the same file as the steps.",
+   "fix": "Give the script its own list. A step that is unknown, unnamed or missing makes the run red.",
+   "sure": "Found in review.",
+   "links": [],
+   "used_in": [
+    "KI-23"
+   ]
+  },
+  {
+   "id": "H-086",
+   "topic": "wrong-green",
+   "source": "one-runner",
+   "title": "A red scheduled run is forgotten",
+   "what": "A scheduled run failed on the newest commit, and the next documents-only push would still have been green.",
+   "why": "Two records described the same fact: the passed tree and the last passed commit. Only the first was withdrawn.",
+   "fix": "Withdraw both records when a run fails.",
+   "sure": "Found in review.",
+   "links": [],
+   "used_in": [
+    "KI-01"
+   ]
+  },
+  {
+   "id": "H-087",
+   "topic": "slow",
+   "source": "one-runner",
+   "title": "The one-job form stays under 5 minutes",
+   "what": "A full run in one job was measured again after the fixes of H-084, H-085 and H-086. It took 4 min 52 s from trigger to end, against 4 min 27 s before (H-082).",
+   "why": "",
+   "fix": "",
+   "sure": "Measured, one run each, with a warm build cache.",
+   "links": [],
+   "used_in": [
+    "KI-43"
+   ]
+  },
+  {
+   "id": "H-088",
+   "topic": "wrong-green",
+   "source": "multi-runner",
+   "title": "The check for a tested tree says no after a red run",
+   "what": "After a merge the pipeline asked whether this tree had already been tested. The answer was no, and the full pipeline started by itself.",
+   "why": "The run of the pull request had been red.",
+   "fix": "Reuse a result only from a run that succeeded. The decision took 20 s.",
+   "sure": "Measured, one run.",
+   "links": [],
+   "used_in": [
+    "KI-36"
+   ]
+  },
+  {
+   "id": "H-089",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "A job that only reads results loads the whole repository",
+   "what": "The checkout of a summary job took 74 s.",
+   "why": "The step had been copied from the other jobs.",
+   "fix": "Use no checkout in a job that only reads results, or fetch only the one file it needs.",
+   "sure": "Measured, one run.",
+   "links": [],
+   "used_in": [
+    "KI-45"
+   ]
+  },
+  {
+   "id": "H-090",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "Every job loads the history and the packages again",
+   "what": "Checkouts and package installs took 65 of 250 runner-minutes in one run (H-055).",
+   "why": "",
+   "fix": "Put the history and the packages into the runner image. A full run with this image has been measured, see H-092.",
+   "sure": "Tried in a container without network: checkout 0.4 s, packages 9 s.",
+   "links": [],
+   "used_in": [
+    "KI-44"
+   ]
+  },
+  {
+   "id": "H-091",
+   "topic": "wrong-green",
+   "source": "own-tests",
+   "title": "A CI kit passes its own tests and still allows a wrong green",
+   "what": "All tests of this skill's draft passed. Reviewers still found pipelines built from it that end green wrongly.",
+   "why": "A required step could be removed unseen, a gate ending in || true was accepted, a task hid a failed first command, and a scan of zero files counted as clean. The fix for old build output then deleted whatever a task declared, files outside the repository included.",
+   "fix": "Take the list of what must be present from the configuration, and write a case that must end red for each gap. Delete output only after every declared path was checked.",
+   "sure": "Reproduced by tests of this repository on a local machine. The red cases of the one-job form are not proven on a runner.",
+   "links": [],
+   "used_in": [
+    "KI-23",
+    "KI-27",
+    "KI-28",
+    "KI-29",
+    "KI-36",
+    "KI-64"
+   ]
+  },
+  {
+   "id": "H-092",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "Git history and packages in the runner image",
+   "what": "Each job spends time on checkout and package install, and that time swings a lot between runs (H-055).",
+   "why": "",
+   "fix": "With the git history and the packages in the runner image, both take a stable few seconds. The same pipeline went from 48.0 to 39.5 minutes (trigger to last test job) and from 250 to 174 runner-minutes. The old pipeline, before plan and test parts, had taken 52.6 minutes and 216 runner-minutes.",
+   "sure": "Measured, one run each. The two earlier runs were red. Test parts were divided better at the same time, so the gain is not from the image alone.",
+   "links": [],
+   "used_in": [
+    "KI-44"
+   ]
+  },
+  {
+   "id": "H-093",
+   "topic": "slow",
+   "source": "multi-runner",
+   "title": "Starting the longest jobs first",
+   "what": "Starting the longest jobs first could shorten a pipeline on several runners. The simulation gave 32.5 minutes instead of a median of 37.8.",
+   "why": "",
+   "fix": "Open: this order has not been run yet. Holding short jobs back is a related idea with mixed results in a simulation (H-049).",
+   "sure": "Simulated from recorded job times, not run.",
+   "links": [],
+   "used_in": []
+  }
+ ]
+}

@@ -1,0 +1,748 @@
+# Case log
+
+Cases met while pipelines were built and made faster: what happened, why, what fixed it, and how
+sure we are. Look for your symptom under its topic. The rules that came out of these cases are in
+the [known issues](../fast-cicd/reference/known-issues.md) of the skill, named here as KI numbers.
+This page is written by `tools/history.py` from [history.json](history.json); do not edit it by hand.
+
+| Topic | Cases |
+| --- | --- |
+| [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 30 |
+| [Slow pipelines](#slow-pipelines) | 24 |
+| [Runners and caches](#runners-and-caches) | 17 |
+| [Tests](#tests) | 8 |
+| [Deploy and release](#deploy-and-release) | 8 |
+| [Measuring](#measuring) | 6 |
+| Total | 93 |
+
+## A pipeline that ends green wrongly
+
+<a id="h-007"></a>
+### A secret scan is green after scanning 0 commits
+
+- What happened: The log said that 0 commits were scanned, and the job passed.
+- Why: git failed inside the container because of a linked worktree or file ownership, and the scanner still ended with exit code 0.
+- What fixed it: Compare the number of scanned commits with the number of commits in the range.
+- How sure: Seen in a real pipeline. The fix was tried on a local machine (H-024). (H-007, one-runner setup; rules: KI-06)
+
+<a id="h-008"></a>
+### A code scan reads fewer files and says nothing
+
+- What happened: Fewer files were scanned than the repository holds, without a message.
+- Why: Possible causes are export-ignore in .gitattributes, a memory limit, and ignore rules that differ outside a git repository.
+- What fixed it: Compare the number of scan targets with the number of tracked files.
+- How sure: Seen in a real pipeline. With the check in place, two runs scanned every tracked file. (H-008, one-runner setup; rules: KI-09)
+
+<a id="h-009"></a>
+### A completeness limit in per cent is too wide
+
+- What happened: A scan was allowed to miss 5% of the files. In a tree with thousands of files that is a whole folder.
+- Why: The limit was a share of the tree.
+- What fixed it: Allow a small fixed number of missing files, and print their names.
+- How sure: Found in review, before anything was missed. (H-009, one-runner setup; rules: KI-10)
+
+<a id="h-010"></a>
+### A check reads build output that does not exist yet
+
+- What happened: A check failed at once after steps had been changed to run side by side. With a looser order it could have read half-written output and passed.
+- Why: Nobody had written down which check reads the output of which task.
+- What fixed it: Let each task name what it reads and writes, and derive the order from that.
+- How sure: Seen in a real pipeline. The case without build output was tried on a runner and ended red (H-022). (H-010, one-runner setup; rules: KI-13)
+
+<a id="h-011"></a>
+### Two parallel tasks write the same generated files
+
+- What happened: Type check and build of a web application disturbed each other when they ran together.
+- Why: Both write the same generated module.
+- What fixed it: Never run tasks together that write to the same place.
+- How sure: Seen in a real pipeline, not measured. (H-011, one-runner setup; rules: KI-14)
+
+<a id="h-012"></a>
+### A check is skipped although a file it reads has changed
+
+- What happened: A check was planned for API changes only. A web change could break it without anybody seeing it.
+- Why: The check also scans the web source.
+- What fixed it: Add a check to every lane whose files it reads.
+- How sure: Seen in a real pipeline, not measured. (H-012, one-runner setup; rules: KI-12)
+
+<a id="h-013"></a>
+### A documents-only push hides a red run
+
+- What happened: The main branch looked green although the code change before it had failed.
+- Why: The push was compared with the commit before it. A force push had the same effect.
+- What fixed it: Start the comparison at the last commit that passed. Without a usable record, run everything.
+- How sure: Seen in a real pipeline. The fix was tried on a runner: a documents-only push after a red run was red, and after a cancelled run the unfinished checks ran. (H-013, one-runner setup; rules: KI-01, KI-02)
+
+<a id="h-014"></a>
+### Lint stays green after a rule became stricter
+
+- What happened: Files that broke the new rule were not reported.
+- Why: The kept build cache contained the lint cache.
+- What fixed it: Delete the lint cache in the clean step.
+- How sure: Seen in a real pipeline, not measured. (H-014, one-runner setup; rules: KI-15)
+
+<a id="h-015"></a>
+### A type build writes nothing
+
+- What happened: The output folder was gone, and the compiler did not fill it again.
+- Why: The incremental build information had been kept.
+- What fixed it: Delete build output and incremental information together.
+- How sure: Seen in a real pipeline, not measured. (H-015, one-runner setup; rules: KI-16)
+
+<a id="h-016"></a>
+### Skipping the whole workflow also skips the secret scan
+
+- What happened: A change of documents ran without any check for credentials.
+- Why: The workflow used paths-ignore. A skip instruction in a commit message has the same effect.
+- What fixed it: Always start the workflow and decide for each job. A scheduled scan of the history is the net behind it.
+- How sure: Seen in a real pipeline, not measured. (H-016, one-runner setup; rules: KI-11)
+
+<a id="h-017"></a>
+### The scanner's report cannot stand in for its verdict
+
+- What happened: One scan pass was meant to give both the report and the blocking result.
+- Why: The severity names in the JSON report do not match the command-line filter one to one.
+- What fixed it: Run two passes and let the scanner's own exit code decide.
+- How sure: Seen in a real pipeline, not measured. (H-017, one-runner setup; rules: KI-19)
+
+<a id="h-022"></a>
+### Red case: build output is missing
+
+- What happened: A check reads output that has not been built.
+- What fixed it: The build job and the gate must end red.
+- How sure: Tried on a runner: both were red. (H-022, one-runner setup; rules: KI-13)
+
+<a id="h-023"></a>
+### Red case: a selected job is cancelled
+
+- What happened: A job that the plan had selected is cancelled while the run is going on.
+- What fixed it: The gate must fail.
+- How sure: Tried on a runner: the gate failed and the run ended as cancelled. (H-023, one-runner setup; rules: KI-04)
+
+<a id="h-024"></a>
+### Red case: git cannot read the commit range
+
+- What happened: A secret scan is given a commit range that does not exist.
+- What fixed it: The scan must end red when it cannot read the range.
+- How sure: Tried on a local machine: exit code 1. A clean range ended with exit code 0 and the right number of commits. (H-024, one-runner setup; rules: KI-06)
+
+<a id="h-025"></a>
+### Red case: a secret is added and removed again
+
+- What happened: One commit adds a secret and the next removes it. The final difference no longer shows it.
+- What fixed it: Scan every commit of the range and end red, with the value redacted.
+- How sure: Tried on a local machine: found, exit code 1. It was not tried on a runner on purpose, because a pushed secret would keep the branch and the scheduled scan red. (H-025, one-runner setup; rules: KI-08)
+
+<a id="h-026"></a>
+### Red case: a planted flaw in the code
+
+- What happened: A request value is evaluated as code.
+- What fixed it: The code scan must block it.
+- How sure: Tried on a local machine: one blocking finding, exit code 1. (H-026, one-runner setup)
+
+<a id="h-034"></a>
+### A checkout script cannot vouch for itself
+
+- What happened: The script that switches to the commit of the run can itself be wrong, and then the wrong code is tested.
+- Why: The script comes from whatever the workspace held before.
+- What fixed it: Add a step written in the workflow itself that compares HEAD with the commit of the run after the switch.
+- How sure: Found in review. (H-034, one-runner setup; rules: KI-24)
+
+<a id="h-036"></a>
+### A reviewer who wrote nothing finds the gaps
+
+- What happened: The author held a pipeline for finished. A reviewer who had written none of it found three serious gaps.
+- What fixed it: Let one agent build, a second model answer the same question on its own, and a third review with one question: can this end green wrongly?
+- How sure: Seen once. The gaps were closed, and a second review passed. (H-036, one-runner setup)
+
+<a id="h-042"></a>
+### A hand-written list of unread folders is wrong
+
+- What happened: A list named the folders that a part of the pipeline does not read. The tests opened files in several of them.
+- Why: The list had been written after a manual search.
+- What fixed it: Add a test that searches the test sources for paths they open and fails when one lies in a folder listed as unread.
+- How sure: Seen in a real pipeline. The test cannot see paths that are put together while the program runs. (H-042, multi-runner setup; rules: KI-12)
+
+<a id="h-056"></a>
+### A secret in a merge commit is missed
+
+- What happened: A secret scanner run with --all ended with exit code 0 and reported no leaks, although a merge commit held a secret.
+- Why: git log shows no difference for a merge by default, so the scanner gets nothing to read. The option --cc does not help either.
+- What fixed it: Compare every merge with its first parent, with --diff-merges=first-parent or -m. A scan of a whole history then took 174 s instead of 165 s.
+- How sure: Reproduced on a local machine: missed without the option, found with it. (H-056, tests of this repository; rules: KI-07)
+
+<a id="h-058"></a>
+### Does the artifact API accept a similar name?
+
+- What happened: A pipeline that reuses a result by its artifact name must not accept a similar name.
+- What fixed it: The API of GitHub matches the full name exactly. A part of the name finds nothing.
+- How sure: Tried against a public repository. (H-058, tests of this repository)
+
+<a id="h-059"></a>
+### A wrapper reports success for a failed tool
+
+- What happened: A wrapper script ended with exit code 0 although the tool inside had stopped with an error.
+- Why: A later echo replaced the exit code.
+- What fixed it: Check for the files that the tool should have written.
+- How sure: Found by reading the log. (H-059, tests of this repository; rules: KI-25)
+
+<a id="h-067"></a>
+### A last job that only lists the others is skipped when one fails
+
+- What happened: The required check is satisfied although a job failed.
+- Why: GitHub reports a skipped job as a success.
+- What fixed it: Let the last job always run and check each result.
+- How sure: Documented by the linked article. (H-067, public report; rules: KI-03; <https://jakewharton.com/fan-in-to-a-single-required-github-action/>)
+
+<a id="h-073"></a>
+### Red case: a selected step did not run
+
+- What happened: A step skipped by its condition leaves a job green, and so does a failure under continue-on-error.
+- What fixed it: Let the last step read the outcome of every step and compare it with the plan. A step that is skipped, missing, failed or run although it was left out must end red.
+- How sure: Tried on a local machine with made-up step results: all red. Not yet proven on a runner. (H-073, one-runner setup; rules: KI-18)
+
+<a id="h-077"></a>
+### A failed check suppresses the secret scan
+
+- What happened: The secret scan did not run when an earlier check in the same job failed.
+- Why: A step does not run after a failed one unless it says so.
+- What fixed it: Give independent steps the condition if: ${{ !cancelled() }}.
+- How sure: Seen in a real pipeline, not measured. (H-077, one-runner setup; rules: KI-21)
+
+<a id="h-084"></a>
+### A result is reused for a tree that was never tested
+
+- What happened: A record named a tree as passed, and nobody checked which tree the run behind it had tested.
+- Why: Only the result of the run was confirmed.
+- What fixed it: Read the tree of the run's head commit from the API and require that it equals the tree of the push. After the merge of a pull request that was behind its base, everything then runs again.
+- How sure: Found in review. (H-084, one-runner setup; rules: KI-36)
+
+<a id="h-085"></a>
+### The last step trusts the workflow that it judges
+
+- What happened: A scan step had been removed from the workflow. The last step did not miss it, and the run would have been green.
+- Why: The list to compare with came from the same file as the steps.
+- What fixed it: Give the script its own list. A step that is unknown, unnamed or missing makes the run red.
+- How sure: Found in review. (H-085, one-runner setup; rules: KI-23)
+
+<a id="h-086"></a>
+### A red scheduled run is forgotten
+
+- What happened: A scheduled run failed on the newest commit, and the next documents-only push would still have been green.
+- Why: Two records described the same fact: the passed tree and the last passed commit. Only the first was withdrawn.
+- What fixed it: Withdraw both records when a run fails.
+- How sure: Found in review. (H-086, one-runner setup; rules: KI-01)
+
+<a id="h-088"></a>
+### The check for a tested tree says no after a red run
+
+- What happened: After a merge the pipeline asked whether this tree had already been tested. The answer was no, and the full pipeline started by itself.
+- Why: The run of the pull request had been red.
+- What fixed it: Reuse a result only from a run that succeeded. The decision took 20 s.
+- How sure: Measured, one run. (H-088, multi-runner setup; rules: KI-36)
+
+<a id="h-091"></a>
+### A CI kit passes its own tests and still allows a wrong green
+
+- What happened: All tests of this skill's draft passed. Reviewers still found pipelines built from it that end green wrongly.
+- Why: A required step could be removed unseen, a gate ending in || true was accepted, a task hid a failed first command, and a scan of zero files counted as clean. The fix for old build output then deleted whatever a task declared, files outside the repository included.
+- What fixed it: Take the list of what must be present from the configuration, and write a case that must end red for each gap. Delete output only after every declared path was checked.
+- How sure: Reproduced by tests of this repository on a local machine. The red cases of the one-job form are not proven on a runner. (H-091, tests of this repository; rules: KI-23, KI-27, KI-28, KI-29, KI-36, KI-64)
+
+## Slow pipelines
+
+<a id="h-001"></a>
+### A change of one document runs the whole pipeline
+
+- What happened: A corrected document took 36 min 18 s, because every job ran one after another.
+- Why: Nothing looked at which files had changed.
+- What fixed it: Let one plan job choose the other jobs from the changed files. An unknown path runs everything.
+- How sure: Measured. After the fix a push that changed documents only took 37 s, one run. (H-001, one-runner setup; rules: KI-37)
+
+<a id="h-002"></a>
+### A code scan is slow because of a bind mount
+
+- What happened: A code scan in a container took 614 s.
+- Why: The checkout was mounted from Windows into a Linux container, and every file access crossed that border.
+- What fixed it: Stream the tree into the container with git archive. The scan then took 24 s and 19 s, with nothing left out.
+- How sure: Measured, two runs on a runner. A local run with the same image, rules, files and findings took 30 s. (H-002, one-runner setup; rules: KI-30)
+
+<a id="h-003"></a>
+### Every change waits for a report that decides nothing
+
+- What happened: A second scan pass took 845 s, 39% of the run, and never blocked a merge.
+- Why: Report-only work sat in the path of every change.
+- What fixed it: Move it to the nightly run and to runs of everything. Lower findings are then seen up to 24 hours later.
+- How sure: Measured. After the fix for slow file access (H-002) the same pass takes 34 to 55 s on a runner. (H-003, one-runner setup; rules: KI-35)
+
+<a id="h-004"></a>
+### The same tree is tested again after the merge
+
+- What happened: A squash merge produced the tree that had just passed, and the whole pipeline ran again.
+- Why: The run on the main branch did not know the result of the pull request.
+- What fixed it: Reuse the result when the tree hash is identical and the API confirms that the recorded run succeeded. The secret scan still runs, because the history differs.
+- How sure: Measured, see H-020 and H-083. (H-004, one-runner setup; rules: KI-36)
+
+<a id="h-018"></a>
+### Running tasks side by side shortens a full run
+
+- What happened: A full run took 36 min 18 s with all jobs in a row.
+- What fixed it: Use a plan, scans that read from a stream, tasks side by side and one gate. The jobs then added up to 8 min 28 s, and trigger to end took 12 min 15 s because a second run shared the only runner.
+- How sure: Measured, one run. (H-018, one-runner setup; rules: KI-41)
+
+<a id="h-019"></a>
+### A full run on one runner in 9 minutes
+
+- What happened: The rebuilt pipeline of H-018 was measured a second time with every job. The jobs added up to 6 min 9 s, and trigger to end took 8 min 57 s.
+- Why: Part of the difference is a runner that stood idle between dependent jobs (H-021).
+- How sure: Measured, one run, with less load than the first. (H-019, one-runner setup)
+
+<a id="h-020"></a>
+### A push after a merge reuses the result
+
+- What happened: The push after a merge repeated the full 36 min 18 s, although the same tree had just passed.
+- What fixed it: Skip build, tests and code scan with the reason that this tree has passed. The push then took 2 min 47 s, and a part of that was a secret scan of the whole history, because no passed commit was on record.
+- How sure: Measured, one run. H-083 has the time with a record. (H-020, one-runner setup; rules: KI-36, KI-41)
+
+<a id="h-037"></a>
+### Scanning only the difference to save time
+
+- What happened: Scanning only the changed code was proposed for a slow code scan.
+- Why: The scan was slow because of a bind mount (H-002).
+- What fixed it: Dropped: after that fix the full scan takes about half a minute, so nothing had to be weakened.
+- How sure: The time of the full scan is measured. Scanning only the difference was not tried. (H-037, one-runner setup; rules: KI-30)
+
+<a id="h-040"></a>
+### Every merge repeats the whole run
+
+- What happened: After each merge the same jobs ran again on the main branch and took as long as before.
+- Why: The merge commit had exactly the files of the tested branch.
+- What fixed it: Let a small workflow compare the two trees and ask the API for a successful run; if both agree, nothing runs again. When anything is unclear, everything runs.
+- How sure: The identical trees were confirmed on recorded merges. The time after the fix is not measured yet. (H-040, multi-runner setup; rules: KI-36)
+
+<a id="h-041"></a>
+### A corrected sentence costs 45 minutes
+
+- What happened: Any kind of change took 44.9 and 51.1 minutes from trigger to end, a corrected sentence included.
+- Why: Nothing selected the jobs by changed files.
+- What fixed it: Let a first job choose the long parts. It lists the folders that a part does not read, and any other change runs the part.
+- How sure: The old time is measured, two runs. The time after the fix is not measured yet. (H-041, multi-runner setup; rules: KI-37)
+
+<a id="h-045"></a>
+### Checkout takes minutes in every job
+
+- What happened: Checkout took 23 to 119 s in each job of a normal run, and up to 762 s in a slow run.
+- Why: Every job loaded the full history.
+- What fixed it: Load the history only in the job that reads it.
+- How sure: The checkout times are measured. The gain from the fix is not recorded. (H-045, multi-runner setup; rules: KI-33)
+
+<a id="h-049"></a>
+### Holding short jobs back so that long ones start first
+
+- What happened: Short jobs were to wait so that the long jobs get a runner first.
+- Why: GitHub has no order of its own, only needs.
+- What fixed it: Dropped: 3 to 4 minutes better for API changes, 1 to 2 worse for web changes and 2 to 3 worse for documents.
+- How sure: Simulated from recorded job times, not run. (H-049, multi-runner setup; rules: KI-72)
+
+<a id="h-053"></a>
+### More runners do not make the run faster
+
+- What happened: A run with 6 runners took 53.5 minutes from trigger to end, against 44.9 and 51.1 with 4.
+- Why: All six worked at the same time only late in the run, and the last job to end was one that had waited.
+- What fixed it: Check that all runners really work before you count on them.
+- How sure: Measured, one run on a slightly different version of the pipeline. No rule about the number of runners follows from it. (H-053, multi-runner setup; rules: KI-42)
+
+<a id="h-055"></a>
+### A pipeline with more jobs is not faster
+
+- What happened: A pipeline rebuilt with more jobs took 49.9 minutes in its first run, against 44.9 and 51.1 before. It used more runner-minutes: 250 against 159.2 and 176.7.
+- Why: Checkouts, package installs and artifact transfers took 74 of 250 runner-minutes, against 21 of 216 in a run of the old pipeline. Whether the network was slower at that hour or more jobs downloaded at once was not separated; certain is only that download time swings a lot (longest checkout 76 s in one run, 593 s in another).
+- What fixed it: Put the git history and the packages into the runner image, see H-092.
+- How sure: Measured, one run each. (H-055, multi-runner setup; rules: KI-44)
+
+<a id="h-068"></a>
+### Shopify: from 45 to 18 minutes
+
+- What happened: A pipeline with more than 170,000 tests took 45 minutes at the 95th percentile.
+- Why: Starting containers was slow because of the disk, and preparation took about two thirds of the time.
+- What fixed it: Find the cause first, skip steps whose inputs did not change, and choose tests more precisely. The time fell to 18 minutes at the 95th percentile.
+- How sure: Documented by the linked article. It calls switching off tests that hung a last resort. (H-068, public report; <https://shopify.engineering/faster-shopify-ci>)
+
+<a id="h-071"></a>
+### Docker: files belong in the Linux file system
+
+- What happened: Containers read files from the Windows file system slowly.
+- What fixed it: Keep the source in the Linux file system.
+- How sure: Documented by the linked page, without numbers. H-002 has a measurement. (H-071, public report; rules: KI-30; <https://docs.docker.com/desktop/features/wsl/best-practices/>)
+
+<a id="h-072"></a>
+### A change of web, API and database in about 7 minutes
+
+- What happened: A pull request with web, API and a database migration needs every job. Before the rebuild (H-018) such a run took 36 min 18 s of work.
+- Why: The gaps between jobs were short because another run kept the runner busy, which fits the cause in H-021.
+- What fixed it: In the rebuilt pipeline the jobs added up to 5 min 45 s, and trigger to end took 6 min 53 s.
+- How sure: Measured, one run. (H-072, one-runner setup; rules: KI-43)
+
+<a id="h-078"></a>
+### More test parts change nothing when all runners are busy
+
+- What happened: With 4 runners a division into more parts gave 44.8 and 49.5 minutes, against 43.9 and 48.4 for the old one.
+- Why: All runners were busy anyway.
+- What fixed it: Count the runners that really work before you add parts.
+- How sure: Simulated from recorded job times, not run. (H-078, multi-runner setup; rules: KI-38)
+
+<a id="h-079"></a>
+### A shared build costs more time than it saves
+
+- What happened: All browser jobs waited for one shared build and then needed 60 to 94 s each to load it.
+- Why: Loading took longer than building, which takes about half a minute.
+- What fixed it: Let each job build for itself, and share a build only when loading it is faster. Building again in each job took 3.8 minutes in total, and moving the build output between jobs took 8.8.
+- How sure: Measured, one run each. (H-079, multi-runner setup; rules: KI-40)
+
+<a id="h-082"></a>
+### One job is faster than several on a single runner
+
+- What happened: On one runner a full run with several jobs took 8 min 57 s from trigger to end, with 6 min 9 s of work.
+- Why: The runner stood idle between dependent jobs (H-021).
+- What fixed it: Put plan, scans, build and tests into one job as steps, with tasks side by side and a last step that compares every result with the plan. The run then took 4 min 27 s from trigger to end.
+- How sure: Measured, one run each. The build cache was warm in the faster run, so no fixed factor follows from it. (H-082, one-runner setup; rules: KI-43)
+
+<a id="h-083"></a>
+### A push after a merge in 45 seconds
+
+- What happened: A push after a merge took 2 min 47 s although its tree had already passed (H-020).
+- Why: No passed commit was on record, so the secret scan read the whole history.
+- What fixed it: With a passed commit on record, only the new commits are scanned for secrets and everything else is skipped with a reason. The push then took 45 s from trigger to end.
+- How sure: Measured, one run each. (H-083, one-runner setup; rules: KI-36, KI-43)
+
+<a id="h-087"></a>
+### The one-job form stays under 5 minutes
+
+- What happened: A full run in one job was measured again after the fixes of H-084, H-085 and H-086. It took 4 min 52 s from trigger to end, against 4 min 27 s before (H-082).
+- How sure: Measured, one run each, with a warm build cache. (H-087, one-runner setup; rules: KI-43)
+
+<a id="h-089"></a>
+### A job that only reads results loads the whole repository
+
+- What happened: The checkout of a summary job took 74 s.
+- Why: The step had been copied from the other jobs.
+- What fixed it: Use no checkout in a job that only reads results, or fetch only the one file it needs.
+- How sure: Measured, one run. (H-089, multi-runner setup; rules: KI-45)
+
+<a id="h-093"></a>
+### Starting the longest jobs first
+
+- What happened: Starting the longest jobs first could shorten a pipeline on several runners. The simulation gave 32.5 minutes instead of a median of 37.8.
+- What fixed it: Open: this order has not been run yet. Holding short jobs back is a related idea with mixed results in a simulation (H-049).
+- How sure: Simulated from recorded job times, not run. (H-093, multi-runner setup)
+
+## Runners and caches
+
+<a id="h-005"></a>
+### Package install is slow because the cache is uploaded
+
+- What happened: Install took 5 to 8 minutes, and the time went into saving the package store to the hosted cache.
+- Why: A self-hosted runner uploaded a store that was already on its own disk.
+- What fixed it: Keep the store on the disk of the runner and use no remote cache. Install then took 6 s.
+- How sure: Measured, one run. (H-005, one-runner setup; rules: KI-31)
+
+<a id="h-006"></a>
+### Dependencies are gone after each checkout
+
+- What happened: On a self-hosted runner each job installed its dependencies from nothing.
+- Why: The checkout action with clean: true deletes untracked files, the dependency folder included.
+- What fixed it: Set clean: false and add a clean step that keeps only what is safe. Dependencies and the build cache then survive between jobs.
+- How sure: Seen in a real pipeline, not measured. (H-006, one-runner setup; rules: KI-32)
+
+<a id="h-021"></a>
+### A single runner stands idle between dependent jobs
+
+- What happened: The only runner had no work for about a minute between two jobs, with nothing else in the queue.
+- Why: A job that became ready only because the previous one ended (a needs edge) was accepted after 66 s, both times. A job that was already queued was accepted after 1 s.
+- What fixed it: With one runner, put the work into one job with steps, and let a last step compare every result with the plan (H-082). With several runners, separate jobs may still win.
+- How sure: Observed twice for each kind, and a later run had no such wait (H-083). A search found no public report of the same behaviour. (H-021, one-runner setup; rules: KI-43)
+
+<a id="h-028"></a>
+### A job without a time limit blocks the only runner
+
+- What happened: One job held the only runner for a day, and nothing else could run.
+- Why: timeout-minutes was missing. The default is 360 minutes for a job, and a self-hosted runner can wait longer.
+- What fixed it: Give every job a time limit.
+- How sure: Seen in a real pipeline, not measured. (H-028, one-runner setup; rules: KI-50)
+
+<a id="h-029"></a>
+### A nightly run started by hand cancels the main branch run
+
+- What happened: The run of the main branch was cancelled when somebody started the nightly run by hand.
+- Why: Both were in the same concurrency group.
+- What fixed it: Give scheduled and manual runs groups of their own.
+- How sure: Seen in a real pipeline, not measured. (H-029, one-runner setup; rules: KI-51)
+
+<a id="h-030"></a>
+### A third run evicts the second
+
+- What happened: The second run ended as cancelled without a fault of its own.
+- Why: A shared database name was protected with a concurrency group, and GitHub keeps one pending run for each group by default.
+- What fixed it: Give each run its own container project, database and port, so that no lock is needed.
+- How sure: Seen in a real pipeline, not measured. (H-030, one-runner setup; rules: KI-52)
+
+<a id="h-031"></a>
+### Every bash step fails on a Windows runner
+
+- What happened: All bash steps failed after the runner had been started from a logon task.
+- Why: The WSL launcher came before Git Bash on PATH.
+- What fixed it: Put Git Bash first on PATH.
+- How sure: Seen in a real pipeline, not measured. (H-031, one-runner setup; rules: KI-54)
+
+<a id="h-032"></a>
+### A verbose secret scan crashes the runner
+
+- What happened: The runner crashed during a secret scan with the verbose flag.
+- Why: The output covered the whole history.
+- What fixed it: Leave the verbose flag out and write a redacted report to a file.
+- How sure: Seen in a real pipeline, not measured. (H-032, one-runner setup; rules: KI-55)
+
+<a id="h-033"></a>
+### A fast checkout script deletes uncommitted edits
+
+- What happened: A checkout script made for CI was run by hand in a working copy, and uncommitted edits were lost.
+- Why: The script switches to the fetched commit by force.
+- What fixed it: Let the script refuse to run outside CI and on a tree with changes.
+- How sure: Seen in a real pipeline, not measured. (H-033, one-runner setup; rules: KI-58)
+
+<a id="h-046"></a>
+### Two runs at once push a job over its time limit
+
+- What happened: A browser job was stopped at its limit of 20 minutes.
+- Why: Two runs shared one computer.
+- What fixed it: Let a new push cancel the older run of the same pull request.
+- How sure: Seen in a real pipeline, not measured. (H-046, multi-runner setup; rules: KI-53)
+
+<a id="h-057"></a>
+### A container survives the end of its client
+
+- What happened: A container still ran after its docker run client had been killed.
+- Why: Ending the client does not end the container.
+- What fixed it: Give containers names and remove them with docker rm -f in a step with if: always().
+- How sure: Reproduced on a local Windows machine. Not tested with a cancelled job on GitHub or on Linux. (H-057, tests of this repository; rules: KI-56)
+
+<a id="h-065"></a>
+### PyTorch: a fork could run code on self-hosted runners
+
+- What happened: Researchers showed that they could reach secrets of the project, and reported it responsibly.
+- Why: Pull requests of earlier contributors ran without approval on runners that keep their state.
+- What fixed it: Use GitHub's runners for pull requests from forks, and require approval for all outside contributors. GitHub's own guide says that self-hosted runners should almost never be used for public repositories.
+- How sure: Documented by the linked reports. (H-065, public report; rules: KI-60; <https://johnstawinski.com/2024/01/11/playing-with-fire-how-we-executed-a-critical-supply-chain-attack-on-pytorch/>; <https://docs.github.com/en/actions/reference/security/secure-use>)
+
+<a id="h-074"></a>
+### A failed teardown leaves a container behind
+
+- What happened: A container stayed after the job, and nobody saw that the teardown had failed.
+- Why: The teardown ended with || true, which hides every error.
+- What fixed it: Let a failed teardown make the job red. Before the next run, remove what an earlier run left, but only when the API says that this run is over and the workspace is the same.
+- How sure: Seen in a real pipeline, not measured. (H-074, one-runner setup; rules: KI-57)
+
+<a id="h-075"></a>
+### A local environment file replaces the credentials of the job
+
+- What happened: An environment file from development was able to reach the checkout of a job.
+- Why: The database scripts load such a file with priority.
+- What fixed it: Let the job refuse to start when the file is present, and create throwaway credentials for each run.
+- How sure: Seen in a real pipeline, not measured. (H-075, one-runner setup; rules: KI-63)
+
+<a id="h-076"></a>
+### A kept workspace has stale files or a leftover lock
+
+- What happened: A workspace that survives between jobs can hold old files or a leftover index.lock, or it can lack the commit.
+- What fixed it: Check each case in the fast checkout, and fall back to the checkout action. The fast checkout saves about 20 s for each job.
+- How sure: Seen in a real pipeline. The saving is a rough value. (H-076, one-runner setup; rules: KI-59)
+
+<a id="h-090"></a>
+### Every job loads the history and the packages again
+
+- What happened: Checkouts and package installs took 65 of 250 runner-minutes in one run (H-055).
+- What fixed it: Put the history and the packages into the runner image. A full run with this image has been measured, see H-092.
+- How sure: Tried in a container without network: checkout 0.4 s, packages 9 s. (H-090, multi-runner setup; rules: KI-44)
+
+<a id="h-092"></a>
+### Git history and packages in the runner image
+
+- What happened: Each job spends time on checkout and package install, and that time swings a lot between runs (H-055).
+- What fixed it: With the git history and the packages in the runner image, both take a stable few seconds. The same pipeline went from 48.0 to 39.5 minutes (trigger to last test job) and from 250 to 174 runner-minutes. The old pipeline, before plan and test parts, had taken 52.6 minutes and 216 runner-minutes.
+- How sure: Measured, one run each. The two earlier runs were red. Test parts were divided better at the same time, so the gain is not from the image alone. (H-092, multi-runner setup; rules: KI-44)
+
+## Tests
+
+<a id="h-027"></a>
+### A data isolation suite must fail when the protection is off
+
+- What happened: A suite that tests data isolation has to fail when the protection it tests is off. Otherwise its green result says nothing.
+- What fixed it: Let the job switch the protection off and expect a failure. Then restore the protection and run the suite again.
+- How sure: Tried on a runner, two runs: the step worked as expected. (H-027, one-runner setup; rules: KI-20)
+
+<a id="h-043"></a>
+### Tests that are known to fail slow down every pull request
+
+- What happened: Four jobs of 7 to 11 minutes each ran tests with accepted failures.
+- Why: Each accepted failure waited for its time limit: 315 to 519 s, while the tests that must pass needed 5 to 20 s.
+- What fixed it: Run the required tests in every pull request in one job. Run the known failures at night and whenever a change touches them.
+- How sure: The old times are measured. The saving of 35 to 60 runner-minutes for each pull request is calculated from them, not run. (H-043, multi-runner setup; rules: KI-34)
+
+<a id="h-044"></a>
+### A small change runs an hour of unrelated tests
+
+- What happened: A change of the web application ran about an hour of API tests.
+- What fixed it: Run only the API tests that open web files, 3.5 minutes in total. Generate the list from the sources and keep it true with a test.
+- How sure: Calculated from recorded test times, not run. Tests that depend on others running before them can show up here first. (H-044, multi-runner setup; rules: KI-22)
+
+<a id="h-047"></a>
+### Test parts of very different length
+
+- What happened: Slow tests were divided into three parts, and the longest had 20.2 minutes of tests.
+- What fixed it: Divide whole files by recorded time, longest first, always into the emptiest part; five parts give 12.9 minutes. Let a last job prove that every test ran in exactly one part.
+- How sure: Both times are calculated from recorded test times. In one real run the five parts took 22 to 27 minutes. (H-047, multi-runner setup; rules: KI-17, KI-39)
+
+<a id="h-048"></a>
+### One more test part brings almost nothing
+
+- What happened: A sixth part for the API tests was considered.
+- Why: The longest test file takes 9.2 minutes and sets the limit.
+- What fixed it: Dropped: 12.3 minutes instead of 12.9.
+- How sure: Calculated from recorded test times, not run. (H-048, multi-runner setup; rules: KI-39)
+
+<a id="h-050"></a>
+### Another browser engine for page tests
+
+- What happened: Another browser engine was considered for page tests.
+- Why: Starting the browser is a small part of the time, and the tests check what people see in Chrome.
+- What fixed it: Dropped for these reasons.
+- How sure: Read about, not tried. (H-050, multi-runner setup)
+
+<a id="h-069"></a>
+### Meta: a model chooses the tests
+
+- What happened: Every test that depended on a change ran.
+- What fixed it: A trained model predicts which tests can find a fault. It runs a third of the dependent tests and catches more than 99.9% of the regressions before other engineers see them.
+- How sure: Documented by the linked article. A small part is missed, so a full run is still needed. (H-069, public report; <https://engineering.fb.com/2018/11/21/developer-tools/predictive-test-selection/>)
+
+<a id="h-070"></a>
+### CircleCI: a division by time can still be uneven
+
+- What happened: One test part takes much longer than the others, although the tests were divided by recorded time.
+- Why: New files have no recorded time, times change between runs, and one long file cannot be divided.
+- What fixed it: Refresh the times, and split the longest file.
+- How sure: Documented by the linked article. In its example a file of 5 minutes sets the limit for two parts and for three. (H-070, public report; rules: KI-39; <https://support.circleci.com/en/articles/15090953-i-have-split-my-tests-by-timing-but-why-is-the-split-not-even>)
+
+## Deploy and release
+
+<a id="h-035"></a>
+### A release script does not fail closed
+
+- What happened: A draft of a release script asked for no approval and for no green gate of the commit.
+- Why: It also did not check for the tip of the main branch, for a named environment, or for a service that depends on a migration that was not selected.
+- What fixed it: Make all five a condition, and let the script refuse when one is missing.
+- How sure: Found in review, before a release. (H-035, one-runner setup; rules: KI-64)
+
+<a id="h-038"></a>
+### A merge queue has a price
+
+- What happened: A merge queue was considered for the main branch.
+- Why: It needs required checks and, for a private repository, an enterprise plan. It also adds a run before each merge.
+- What fixed it: Dropped for these reasons.
+- How sure: Documented by the linked page, not tried. (H-038, one-runner setup; <https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue>)
+
+<a id="h-061"></a>
+### tj-actions/changed-files: version tags pointed to malicious code
+
+- What happened: CI secrets could be printed into the logs of workflows that used the action.
+- Why: Existing version tags were moved to a malicious commit.
+- What fixed it: Pin actions to a full commit hash, and replace secrets that may have been exposed.
+- How sure: Documented by the linked reports (CVE-2025-30066). (H-061, public report; rules: KI-65; <https://github.com/advisories/GHSA-mrrh-fwg8-r2c3>; <https://docs.github.com/en/actions/reference/security/secure-use>)
+
+<a id="h-062"></a>
+### Ultralytics: a poisoned build cache reached a release
+
+- What happened: Malicious versions of a Python package were published through the project's own workflow.
+- Why: The attack used the GitHub Actions cache of the build. A second wave used an API token that had not been revoked.
+- What fixed it: Use no shared cache and no pull_request_target in build and release workflows. Use trusted publishing in place of stored tokens.
+- How sure: Documented by the linked report. (H-062, public report; rules: KI-61; <https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/>)
+
+<a id="h-063"></a>
+### TanStack: a fork wrote into the cache that the release read
+
+- What happened: 84 malicious versions of 42 npm packages were published within about six minutes.
+- Why: A pull_request_target workflow ran code from a fork, a cache was shared across that border, and a token was read from the runner's memory. The setting permissions: contents: read does not stop a cache write.
+- What fixed it: Run no code from forks in trusted workflows, pin actions by commit, and purge the caches.
+- How sure: Documented by the linked report. No npm token was stolen, and the release workflow itself had not been changed. (H-063, public report; rules: KI-61; <https://tanstack.com/blog/npm-supply-chain-compromise-postmortem>)
+
+<a id="h-064"></a>
+### Nx: a pull request title was run as code
+
+- What happened: Malicious versions of the packages were on npm for about four hours.
+- Why: A pull_request_target workflow printed the title without protection, and the token could write.
+- What fixed it: Use a read-only token, trusted publishing, and approval by a person for each release.
+- How sure: Documented by the linked report. (H-064, public report; rules: KI-66; <https://nx.dev/blog/s1ngularity-postmortem>)
+
+<a id="h-066"></a>
+### Codecov: a script that CI downloaded had been changed
+
+- What happened: A line added to the uploader script sent the environment variables of CI jobs to another server.
+- Why: A fault in the creation of a Docker image exposed the credential that was needed to change the script.
+- What fixed it: Compare downloads with a published checksum before running them.
+- How sure: Documented by the linked report. (H-066, public report; rules: KI-67; <https://about.codecov.io/security-update/>)
+
+<a id="h-080"></a>
+### A merge is reported before it has happened
+
+- What happened: A merge was reported as done, and the merge command had failed.
+- Why: The report went out in the same step as the command. The message file came from a shell process substitution, a path that the GitHub CLI on Windows cannot open.
+- What fixed it: Count a merge only after the state of the pull request has been read and the commit is on the main branch. Report after that check, and hand the message over as a real file.
+- How sure: Seen once. The merge worked with a real file. (H-080, one-runner setup; rules: KI-26)
+
+## Measuring
+
+<a id="h-039"></a>
+### Not measured yet: small changes and red cases in one job
+
+- What happened: Two things have no measurement for the form with a single job: changes to documents or web only, and the cases that must end red.
+- What fixed it: Open: both still have to be run on a runner.
+- How sure: Open: not tried yet. (H-039, one-runner setup)
+
+<a id="h-051"></a>
+### A simulation from recorded job times can match
+
+- What happened: A script put recorded job times into another schedule. It gave 43.9 and 48.4 minutes, and the real runs took 44.9 and 50.3 from the first job to the last.
+- What fixed it: Check a simulation against runs that you have measured before you use it. H-052 shows a case where it was wrong.
+- How sure: Measured, two runs. (H-051, multi-runner setup)
+
+<a id="h-052"></a>
+### A simulation can be wrong by 13 minutes
+
+- What happened: The simulation gave 40.6 minutes, and the real run took 53.4 from the first job to the last.
+- Why: Runners took jobs late or were not all available at the start; the reason was not recorded. Slow jobs are ruled out, because the simulation used the job times of the same run.
+- What fixed it: Never show a simulated value as a result. Read the average number of jobs at once beside the peak.
+- How sure: Measured, one run. The run was red, with one job stopped at its time limit. (H-052, multi-runner setup; rules: KI-70)
+
+<a id="h-054"></a>
+### The same pipeline takes 45 minutes or 120
+
+- What happened: Four runs of one pipeline took 44.9, 51.1, 81.9 and 120.1 minutes.
+- Why: In one slow run the time went into checkouts of up to 762 s and artifact downloads of up to 254 s. In the other no job ran at all for a long time, and the reason is not established.
+- What fixed it: Write the date, the number of runs and the conditions beside each number.
+- How sure: Measured, one run for each number. (H-054, multi-runner setup; rules: KI-71)
+
+<a id="h-060"></a>
+### A cause is written down that the data rule out
+
+- What happened: A slow run was explained by jobs that slow each other down. The recorded data ruled that out (H-052).
+- Why: The explanation sounded right, and nobody checked it against the way the simulation works.
+- What fixed it: State a cause only when the data support it. Otherwise write that the reason was not recorded.
+- How sure: Found in review of a draft. (H-060, tests of this repository; rules: KI-74)
+
+<a id="h-081"></a>
+### Job times added by hand are wrong
+
+- What happened: A sum of 6 min 25 s was reported, and the listed jobs add up to 5 min 45 s.
+- Why: Start and end times had been added by hand.
+- What fixed it: Let a script compute durations from the timestamps of the API. Take the time of the jobs and the time from trigger to end from the same query.
+- How sure: Found by adding the parts before the number was published. (H-081, one-runner setup; rules: KI-73)

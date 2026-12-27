@@ -1,0 +1,163 @@
+{
+  "text": {
+    "en": {
+      "font": "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+      "tagline": "Ship as fast as is safe.",
+      "sub": "A Claude Code skill that builds, speeds up and reviews CI/CD pipelines",
+      "how": {
+        "title": "How a change goes through",
+        "change": [
+          "Change",
+          "push or",
+          "pull request"
+        ],
+        "plan": [
+          "Plan",
+          "which jobs can",
+          "see this change?"
+        ],
+        "jobs": [
+          [
+            "Secret scan",
+            "on every run"
+          ],
+          [
+            "Build and tests",
+            "affected parts, side by side"
+          ],
+          [
+            "Database and browser tests",
+            "in shards of equal length"
+          ],
+          [
+            "Not affected",
+            "skipped, reason printed"
+          ]
+        ],
+        "gate": [
+          "Gate",
+          "always reports"
+        ],
+        "ship": [
+          "Ship",
+          "approval, then",
+          "the same image"
+        ],
+        "full": [
+          "Everything runs",
+          "unknown path, changed pipeline, no usable answer; at least weekly"
+        ],
+        "red": [
+          "Red, nothing ships",
+          "a selected job failed, was cancelled or is missing"
+        ]
+      }
+    },
+    "vi": {
+      "font": "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+      "tagline": "Ship nhanh hết mức an toàn cho phép.",
+      "sub": "Skill cho Claude Code để tạo, tăng tốc và rà soát pipeline CI/CD",
+      "how": {
+        "title": "Đường đi của một thay đổi",
+        "change": [
+          "Thay đổi",
+          "push hoặc",
+          "pull request"
+        ],
+        "plan": [
+          "Lên kế hoạch",
+          "job nào bị thay",
+          "đổi này ảnh hưởng?"
+        ],
+        "jobs": [
+          [
+            "Quét secret",
+            "lần nào cũng chạy"
+          ],
+          [
+            "Build và test",
+            "phần liên quan, chạy song song"
+          ],
+          [
+            "Test database và trình duyệt",
+            "chia thành các phần dài bằng nhau"
+          ],
+          [
+            "Không liên quan",
+            "bỏ qua, có ghi lý do"
+          ]
+        ],
+        "gate": [
+          "Cổng",
+          "luôn báo kết quả"
+        ],
+        "ship": [
+          "Ship",
+          "duyệt xong, dùng",
+          "đúng image đã test"
+        ],
+        "full": [
+          "Chạy tất cả",
+          "đường dẫn lạ, vừa sửa pipeline, thiếu dữ kiện; ít nhất mỗi tuần một lần"
+        ],
+        "red": [
+          "Báo đỏ, không ship",
+          "job được chọn bị lỗi, bị hủy hoặc không chạy"
+        ]
+      }
+    },
+    "ja": {
+      "font": "'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', Meiryo, 'Segoe UI', sans-serif",
+      "tagline": "安全を守ったまま、最速でリリース。",
+      "sub": "CI/CDパイプラインの作成・高速化・点検を行うClaude Code用スキル",
+      "how": {
+        "title": "変更が通る道筋",
+        "change": [
+          "変更",
+          "プッシュまたは",
+          "プルリクエスト"
+        ],
+        "plan": [
+          "計画",
+          "この変更が影響する",
+          "ジョブはどれか"
+        ],
+        "jobs": [
+          [
+            "シークレットスキャン",
+            "毎回実行"
+          ],
+          [
+            "ビルドとテスト",
+            "影響する部分だけを並列で実行"
+          ],
+          [
+            "DBテストとブラウザーテスト",
+            "所要時間が均等になるように分割"
+          ],
+          [
+            "影響なし",
+            "理由を示して省略"
+          ]
+        ],
+        "gate": [
+          "ゲート",
+          "必ず結果を報告"
+        ],
+        "ship": [
+          "リリース",
+          "承認後に、テスト済み",
+          "の同じイメージを使用"
+        ],
+        "full": [
+          "すべて実行",
+          "未知のパス、パイプラインの変更、判断材料の不足、および週1回以上"
+        ],
+        "red": [
+          "赤：リリースしない",
+          "選ばれたジョブが失敗・中止・未実行"
+        ]
+      }
+    }
+  }
+}
