@@ -17,8 +17,11 @@ recorded and cannot have been shorter.
 | One job, commands side by side | 4 min 00 s | |
 | One job, commands side by side | 4 min 13 s | |
 | One job, commands side by side | 4 min 27 s | |
+| One job, commands side by side | 4 min 34 s | the nightly run, started by hand: scans the whole history and writes the full report as well |
 | One job, commands side by side | 4 min 52 s | |
+| One job, commands side by side | 5 min 26 s | empty build cache |
 | One job, commands side by side | 5 min 52 s | |
+| One job, commands side by side | 6 min 16 s | forced by hand on files that had already passed: the record was ignored |
 | One job, commands side by side | 7 min 38 s | 2 min 17 s of it behind another run |
 | Separate jobs | 5 min 49 s | |
 | Separate jobs | 6 min 53 s | |
@@ -27,6 +30,9 @@ recorded and cannot have been shorter.
 
 In these runs the one-job form was faster and steadier on a single runner: no job has to wait until
 another one hands over the runner.
+
+With an empty build cache the web build took 99 s, with a warm one 66 to 83 s. The load of the machine
+differed between these runs.
 
 ### Smaller changes, one job
 
@@ -50,6 +56,7 @@ later run could reuse.
 | A cancelled run | not green, no record |
 | A documents-only push after the cancelled run | ran the checks that the cancelled run had not finished |
 | One step switched off, and one failure hidden with `continue-on-error` | red, both steps named, no record |
+| Required steps taken out of the workflow file | red, every missing step named, no record |
 
 ### Push to the main branch after merging a tested pull request
 
@@ -93,7 +100,8 @@ and how much from better divided tests, was not measured separately.
 
 ## Not measured yet
 
-- a full run with an empty cache
+- the nightly and the weekly run started by their schedule; so far they were started by hand
+- a change in the database package alone
 - several of the cases above more than once
 - GitHub's hosted runners
 - power
