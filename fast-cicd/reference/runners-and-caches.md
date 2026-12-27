@@ -53,6 +53,12 @@ how many runner-minutes stayed unused.
 - Runners that take one job each need time to come back. In one measured setup it was 68 seconds after
   every job, about 24 runner-minutes for a run of 21 jobs, and no job time shows it. Measure it, and
   put tiny jobs together (KI-48).
+- The same container can take the next job after a full clean-up instead of a restart. That cut the 68
+  seconds to 8 to 14, but the whole run did not get visibly faster. The clean-up must remove the work
+  and temp folders, the home folder except the runner's own files, every process the job left, and
+  every database or server it started. Prove it: a first job leaves a file and a process on purpose,
+  and a second one looks for them. It is weaker than a new container, so the owner decides, and it is
+  never an option where code from outside can run.
 - The longest job is the floor of any schedule.
 - All runners of one computer share its network and disk, and every job adds a checkout, an install
   and artifact transfers. In one measured setup a pipeline rebuilt with more jobs was not faster in

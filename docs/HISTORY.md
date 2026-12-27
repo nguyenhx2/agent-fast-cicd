@@ -255,7 +255,7 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What happened: A browser test failed once on a slow machine. Repeating the job until it was green would have hidden a fault of the product.
 - Why: The fault showed only when the page was slow.
 - What fixed it: Find the cause before the job is repeated. With the processor slowed down in the browser three of four attempts failed, instead of one in many.
-- How sure: Seen in a real pipeline. (H-098, multi-runner setup; rules: KI-69)
+- How sure: Seen in a real pipeline. Later two more browser tests that failed only under load were real faults as well. (H-098, multi-runner setup; rules: KI-69)
 
 ## Slow pipelines
 
@@ -601,8 +601,8 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 
 - What happened: Runners that take one job each and then start fresh needed 68 seconds from the end of a job until they were ready again. For a run of 21 jobs that is about 24 runner-minutes, beside 170 minutes of work.
 - Why: About 60 of the 68 seconds were the container runtime waiting before the restart, 3 were the connection to GitHub. Why the runtime waits that long is not proven.
-- What fixed it: Measure the time between two jobs before tuning tests, and put tiny jobs together. A shorter restart has not been tried; it touches the isolation between jobs.
-- How sure: Measured, median of 158 restarts, between 66 and 78 seconds. The 24 minutes are calculated. (H-099, multi-runner setup; rules: KI-48)
+- What fixed it: Measure the time between two jobs before tuning tests. Put tiny jobs together, or let the container take the next job after a full clean-up. The clean-up cut the time to 8 to 14 seconds, but the whole run did not get visibly faster.
+- How sure: Measured, median of 158 restarts, between 66 and 78 seconds, and one run with the clean-up. That run had more tests and the machine had other heavy work, so the effect on the whole run cannot be separated. The 24 minutes are calculated. (H-099, multi-runner setup; rules: KI-48)
 
 ## Tests
 
