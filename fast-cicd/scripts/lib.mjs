@@ -235,6 +235,14 @@ export function hidesFailure(command) {
   return null;
 }
 
+/** Prints the comment at the top of the script. Exit code 2, so that a step with --help is never green. */
+function help() {
+  const lines = readFileSync(process.argv[1], "utf8").split(/\r?\n/).filter((line, index) => index > 0 || !line.startsWith("#!"));
+  const end = lines.findIndex((line) => !line.startsWith("//"));
+  console.log(lines.slice(0, end).map((line) => line.replace(/^\/\/ ?/, "")).join("\n"));
+  process.exit(2);
+}
+
 export function parseArgs(argv, valued = [], flags = []) {
   const options = {};
   const rest = [];
@@ -244,6 +252,7 @@ export function parseArgs(argv, valued = [], flags = []) {
       rest.push(...argv.slice(i + 1));
       break;
     }
+    if (arg === "--help" || arg === "-h") help();
     if (arg.startsWith("--")) {
       const [name, inline] = arg.slice(2).split(/=(.*)/s, 2);
       if (valued.includes(name)) {

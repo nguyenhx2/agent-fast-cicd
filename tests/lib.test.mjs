@@ -187,3 +187,14 @@ test("parseArgs: an option without its value ends with exit 2", async () => {
   assert.equal(result.code, 2);
   assert.match(result.stderr, /--files needs a value/);
 });
+
+test("--help prints how to use each script and never ends green", async () => {
+  for (const name of ["plan", "gate", "scan", "shards", "tasks", "checkout", "audit"]) {
+    for (const args of [["--help"], ["-h"], ["secrets", "--help"]]) {
+      const result = await run(`${name}.mjs`, args, { env: { GITHUB_ACTIONS: "true" } });
+      assert.equal(result.code, 2, `${name} ${args.join(" ")}`);
+      assert.match(result.stdout, new RegExp(`node ${name}\\.mjs`), name);
+      assert.doesNotMatch(result.stdout, /^(\/\/|#!|import )/m, name);
+    }
+  }
+});
