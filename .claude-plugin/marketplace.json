@@ -9,7 +9,7 @@
       "name": "fast-cicd",
       "source": "./fast-cicd",
       "description": "Build, speed up and review CI/CD pipelines: fewer minutes of waiting, no check dropped, no wrong green.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ]
 }

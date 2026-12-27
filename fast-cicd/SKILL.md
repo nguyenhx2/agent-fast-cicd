@@ -19,14 +19,14 @@ when_to_use: >-
 argument-hint: "[create|optimise|review] [workflow file or run ids]"
 compatibility: "Claude Code. Scripts: Node.js 20+ (no packages), Git; ci_times.py: Python 3.9+ (standard library) and the GitHub CLI to fetch runs; scans: Docker or Podman with Linux containers, or a native gitleaks. Windows, macOS, Linux."
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   updated: "2026-12-27"
   github-facts-verified: "2026-12-27"
 ---
 
 # fast-cicd
 
-Skill v0.1.0. Answer in the user's language; these instructions stay in English.
+Skill v0.1.1. Answer in the user's language; these instructions stay in English.
 
 ## Goal
 
@@ -73,7 +73,8 @@ Further files, each for one topic: `reference/lanes.md` (configuration of the pl
 
 Copy `scripts/*.mjs` into the target repository (default folder `ci/`), and `templates/` as the
 starting point. They need Node.js 20 and nothing else. Each prints one line `FAST_CICD_<KIND> {json}`
-for programs; read that line instead of the log.
+for programs; read that line instead of the log. `--help` prints the use of a script (exit code 2, so a
+step that only prints it is never green).
 
 | Script | Use |
 |---|---|

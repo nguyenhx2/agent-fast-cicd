@@ -65,7 +65,7 @@ Ví dụ với một cấu hình thường gặp:
 
 ## Các kịch bản đã cover
 
-[Nhật ký tình huống](docs/HISTORY.md) ghi 100 trường hợp, lấy từ pipeline thật, từ các bài test và từ những sự cố đã công bố:
+[Nhật ký tình huống](docs/HISTORY.md) ghi 101 trường hợp, lấy từ pipeline thật, từ các bài test và từ những sự cố đã công bố:
 
 | Chủ đề | Số trường hợp | Cách skill xử lý |
 |---|---|---|
@@ -73,11 +73,11 @@ Ví dụ với một cấu hình thường gặp:
 | Pipeline chạy chậm | 26 | đo, tìm đúng nguyên nhân, chỉ chạy những gì thay đổi cần đến |
 | Runner và cache | 18 | runner không đứng không, không tải lặp lại, không dùng nhầm đồ cũ của lần chạy trước |
 | Test | 11 | chia thành các phần dài bằng nhau, chứng minh mỗi file đã chạy đúng một lần |
-| Deploy và phát hành | 8 | có người duyệt, commit đã qua CI, đọc lại kết quả để xác nhận |
+| Deploy và phát hành | 9 | có người duyệt, commit đã qua CI, đọc lại kết quả để xác nhận |
 | Đo đạc | 6 | chỉ dùng thời gian đã ghi lại, không báo ước tính như kết quả thật |
-| Tổng cộng | 100 | |
+| Tổng cộng | 101 | |
 
-Từ đó skill rút ra 72 [sự cố đã biết](fast-cicd/reference/known-issues.md), mỗi sự cố có dấu hiệu, nguyên nhân và cách sửa. 45 sự cố được script, template hoặc test chặn sẵn, số còn lại là quy tắc agent phải theo. Dưới đây là các trường hợp hay gặp nhất.
+Từ đó skill rút ra 73 [sự cố đã biết](fast-cicd/reference/known-issues.md), mỗi sự cố có dấu hiệu, nguyên nhân và cách sửa. 45 sự cố được script, template hoặc test chặn sẵn, số còn lại là quy tắc agent phải theo. Dưới đây là các trường hợp hay gặp nhất.
 
 ### Thời gian mất ở đâu
 
@@ -145,11 +145,11 @@ Cài dạng plugin, ngay trong Claude Code:
 Hoặc tải file zip ở [bản phát hành mới nhất](https://github.com/nguyenhx2/agent-fast-cicd/releases/latest) rồi giải nén vào thư mục skill:
 
 ```bash
-unzip fast-cicd-0.1.0.zip -d ~/.claude/skills/
+unzip fast-cicd-0.1.1.zip -d ~/.claude/skills/
 ```
 
 ```powershell
-Expand-Archive fast-cicd-0.1.0.zip -DestinationPath $HOME\.claude\skills\
+Expand-Archive fast-cicd-0.1.1.zip -DestinationPath $HOME\.claude\skills\
 ```
 
 Cần có Claude Code, Git, Node.js 20 trở lên và Python 3.9 trở lên. Muốn đọc các lần chạy đã ghi lại thì cần GitHub CLI. Các lượt quét cần Docker hoặc Podman, riêng quét secret thì dùng gitleaks cài sẵn cũng được.

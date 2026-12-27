@@ -65,7 +65,7 @@ An example with a typical configuration:
 
 ## Scenarios covered
 
-The [case log](docs/HISTORY.md) holds 100 cases from real pipelines, tests and public incidents:
+The [case log](docs/HISTORY.md) holds 101 cases from real pipelines, tests and public incidents:
 
 | Topic | Cases | How the skill handles it |
 |---|---|---|
@@ -73,11 +73,11 @@ The [case log](docs/HISTORY.md) holds 100 cases from real pipelines, tests and p
 | Slow pipelines | 26 | measure, name the cause, run only what the change needs |
 | Runners and caches | 18 | no idle runner, no repeated downloads, nothing left over from earlier runs |
 | Tests | 11 | parts of equal length, and proof that each file ran once |
-| Deploy and release | 8 | approval, a commit that passed CI, the result read back |
+| Deploy and release | 9 | approval, a commit that passed CI, the result read back |
 | Measuring | 6 | recorded times only; an estimate is never reported as a result |
-| Total | 100 | |
+| Total | 101 | |
 
-They led to 72 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 45 of them, and the rest are rules the agent follows. These are the most common ones.
+They led to 73 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 45 of them, and the rest are rules the agent follows. These are the most common ones.
 
 ### Where time is lost
 
@@ -145,11 +145,11 @@ As a plugin, inside Claude Code:
 Or download the zip from the [latest release](https://github.com/nguyenhx2/agent-fast-cicd/releases/latest) and unpack it into your skills folder:
 
 ```bash
-unzip fast-cicd-0.1.0.zip -d ~/.claude/skills/
+unzip fast-cicd-0.1.1.zip -d ~/.claude/skills/
 ```
 
 ```powershell
-Expand-Archive fast-cicd-0.1.0.zip -DestinationPath $HOME\.claude\skills\
+Expand-Archive fast-cicd-0.1.1.zip -DestinationPath $HOME\.claude\skills\
 ```
 
 You need Claude Code, Git, Node.js 20 or newer and Python 3.9 or newer. Reading recorded runs needs the GitHub CLI. The scans need Docker or Podman; the secret scan also works with an installed gitleaks.
