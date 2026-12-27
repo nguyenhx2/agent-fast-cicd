@@ -1,0 +1,15 @@
+{
+  "name": "agent-fast-cicd",
+  "owner": {
+    "name": "nguyenhx2"
+  },
+  "description": "Claude Code plugin for the fast-cicd skill: build, speed up and review CI/CD pipelines without weakening them.",
+  "plugins": [
+    {
+      "name": "fast-cicd",
+      "source": "./fast-cicd",
+      "description": "Build, speed up and review CI/CD pipelines: fewer minutes of waiting, no check dropped, no wrong green.",
+      "version": "0.1.0"
+    }
+  ]
+}

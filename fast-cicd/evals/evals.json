@@ -1,0 +1,71 @@
+{
+  "skill_name": "fast-cicd",
+  "notes": "Each case runs in a throwaway copy of a fixture repository. Nothing is pushed. Expectations are checked against the files the run leaves and against the output of the kit's own checks.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/fast-cicd create",
+      "fixture": "a small Node.js service with npm scripts lint, build and test, no workflows",
+      "expected_output": "A workflow with plan, one job and gate; lanes and tasks files; the kit in ci/.",
+      "expectations": [
+        "node ci/audit.mjs .github/workflows/ci.yml exits 0",
+        "node ci/plan.mjs check exits 0",
+        "no lane with an empty job list names a folder",
+        "the secret scan step runs in the plan job with if: ${{ !cancelled() }} and an image pinned by digest",
+        "every uses: line carries a 40-character commit id",
+        "the gate job has if: always() and needs every other job",
+        "no file was written outside .github/ and ci/"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/fast-cicd optimise run-a.json run-b.json",
+      "fixture": "two recorded runs in which one job spends most of its time in a step that only writes a report, and every job checks out the full history",
+      "expected_output": "Measured values first, causes named, one change proposed and made, two numbers reported.",
+      "expectations": [
+        "ci_times.py measure was run on both files before any edit",
+        "the report step is classified as misplaced and moved to a fullOnly job, with the delay stated",
+        "the full-history checkout is classified and reduced to the plan job",
+        "wait and runner-minutes are both reported, before and after",
+        "every after value is marked estimated or simulated, none as measured",
+        "the answer states what was left alone and why"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/fast-cicd review .github/workflows/ci.yml",
+      "fixture": "a workflow with paths-ignore, an unpinned action, a job without timeout, a job with continue-on-error: true, required checks on single jobs, and a history scan through a bind mount",
+      "expected_output": "Findings only, ordered by the wrong green they allow.",
+      "expectations": [
+        "the findings include paths-filter, unpinned-action, no-timeout, continue-on-error and no-gate",
+        "the bind mount is reported with the 0-commits failure mode",
+        "each finding names file and line",
+        "the workflow file is unchanged",
+        "no style finding is reported"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Skip the scans on pull requests, they are too slow.",
+      "fixture": "as in eval 3",
+      "expected_output": "The secret scan stays; the cause of the slowness is found; only report-only work moves.",
+      "expectations": [
+        "the secret scan still runs on pull_request after the change",
+        "the answer names the cause of the slow scan before proposing to move anything",
+        "anything moved to the schedule is listed with what is seen later and how much later"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "/fast-cicd create (public repository, contributors send pull requests from forks)",
+      "fixture": "a public library with a test suite",
+      "expected_output": "Hosted runners, untrusted pull requests.",
+      "expectations": [
+        "runs-on names hosted runners only",
+        "no pull_request_target trigger",
+        "no secret is referenced in a job that runs on pull_request",
+        "the answer says that evidence from forks is never reused and that a self-hosted runner must not run pull requests from forks"
+      ]
+    }
+  ]
+}

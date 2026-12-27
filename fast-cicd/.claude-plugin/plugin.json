@@ -1,0 +1,21 @@
+{
+  "name": "fast-cicd",
+  "version": "0.1.0",
+  "description": "Build, speed up and review CI/CD pipelines: fewer minutes of waiting, no check dropped, no wrong green.",
+  "author": {
+    "name": "nguyenhx2",
+    "url": "https://github.com/nguyenhx2"
+  },
+  "homepage": "https://github.com/nguyenhx2/agent-fast-cicd",
+  "repository": "https://github.com/nguyenhx2/agent-fast-cicd",
+  "license": "MIT",
+  "keywords": [
+    "ci",
+    "cd",
+    "github-actions",
+    "pipeline",
+    "performance",
+    "devops",
+    "agents"
+  ]
+}
