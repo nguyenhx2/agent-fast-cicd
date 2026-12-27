@@ -9,11 +9,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | --- | --- |
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 30 |
 | [Slow pipelines](#slow-pipelines) | 24 |
-| [Runners and caches](#runners-and-caches) | 18 |
+| [Runners and caches](#runners-and-caches) | 17 |
 | [Tests](#tests) | 8 |
 | [Deploy and release](#deploy-and-release) | 8 |
 | [Measuring](#measuring) | 6 |
-| Total | 94 |
+| Total | 93 |
 
 ## A pipeline that ends green wrongly
 
@@ -570,14 +570,6 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What happened: Each job spends time on checkout and package install, and that time swings a lot between runs (H-055).
 - What fixed it: With the git history and the packages in the runner image, both take a stable few seconds. The same pipeline went from 48.0 to 39.5 minutes (trigger to last test job) and from 250 to 174 runner-minutes. The old pipeline, before plan and test parts, had taken 52.6 minutes and 216 runner-minutes.
 - How sure: Measured, one run each. The two earlier runs were red. Test parts were divided better at the same time, so the gain is not from the image alone. (H-092, multi-runner setup; rules: KI-44)
-
-<a id="h-094"></a>
-### The runner does not come back after a restart
-
-- What happened: After a restart of the machine all jobs stayed queued until somebody started the runner by hand.
-- Why: The task that starts the runner was switched off.
-- What fixed it: Restart the machine once on purpose and check that the runner comes online by itself, before you trust any measured wait.
-- How sure: Seen in a real pipeline, not measured. (H-094, one-runner setup; rules: KI-68)
 
 ## Tests
 

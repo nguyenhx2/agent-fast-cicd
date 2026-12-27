@@ -1340,20 +1340,6 @@
    "sure": "Simulated from recorded job times, not run.",
    "links": [],
    "used_in": []
-  },
-  {
-   "id": "H-094",
-   "topic": "runners-caches",
-   "source": "one-runner",
-   "title": "The runner does not come back after a restart",
-   "what": "After a restart of the machine all jobs stayed queued until somebody started the runner by hand.",
-   "why": "The task that starts the runner was switched off.",
-   "fix": "Restart the machine once on purpose and check that the runner comes online by itself, before you trust any measured wait.",
-   "sure": "Seen in a real pipeline, not measured.",
-   "links": [],
-   "used_in": [
-    "KI-68"
-   ]
   }
  ]
 }
