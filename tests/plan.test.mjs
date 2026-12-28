@@ -2,7 +2,7 @@
 // API is a local server that answers what the test tells it to.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { LANES, REPOSITORY, Repo, apiRun, fakeApi, pushEnv, run } from "./helpers.mjs";
+import { apiRun, fakeApi, LANES, pull, pullRun, pushEnv, Repo, REPOSITORY, run } from "./helpers.mjs";
 
 const selected = (result) => Object.entries(result.data.jobs).filter(([, job]) => job.run).map(([name]) => name).sort();
 
@@ -180,7 +180,7 @@ describe("plan: a passed tree is reused only on trusted evidence", () => {
   const jobs = (extra = []) => [{ name: "plan", status: "completed", conclusion: "success" }, { name: "api", status: "completed", conclusion: "success" }, { name: "web (1)", status: "completed", conclusion: "success" }, { name: "web (2)", status: "completed", conclusion: "success" }, ...extra];
   const set = (values) => {
     for (const key of Object.keys(state)) delete state[key];
-    Object.assign(state, { runs: [apiRun(1, green)], artifacts: [artifact()], run: { 50: apiRun(50, "x", { event: "pull_request", head_commit: { tree_id: tree } }) }, jobs: { 50: jobs() } }, values);
+    Object.assign(state, { runs: [apiRun(1, green)], artifacts: [artifact()], run: { 50: pullRun(50, tree) }, jobs: { 50: jobs() }, pulls: [pull(9)] }, values);
   };
   before(async () => {
     repo = new Repo();
@@ -234,9 +234,47 @@ describe("plan: a passed tree is reused only on trusted evidence", () => {
 
   test("denied: the run behind the artifact was for another tree, or names none", async () => {
     for (const head_commit of [{ tree_id: "0".repeat(40) }, {}, undefined]) {
-      set({ run: { 50: apiRun(50, "x", { event: "pull_request", head_commit }) } });
+      set({ run: { 50: pullRun(50, tree, { head_commit }) } });
       assert.deepEqual(selected(await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) })), ["api", "web"], JSON.stringify(head_commit));
     }
+  });
+
+  test("denied: a pull_request run counts only when it can only have been for this branch", async () => {
+    const elsewhere = { base: { ref: "other" } };
+    const denied = {
+      "the pull request goes into another branch": { pulls: [pull(9, elsewhere)] },
+      "a second one into another branch was open, still is": { pulls: [pull(9), pull(8, { ...elsewhere, closed_at: null })] },
+      "a second one into another branch was closed after the run began": { pulls: [pull(9), pull(8, { ...elsewhere, closed_at: "2026-01-10T12:00:01Z" })] },
+      "a second one was closed just before the run is listed": { pulls: [pull(9), pull(8, { ...elsewhere, closed_at: "2026-01-10T11:59:59Z" })] },
+      "the only one into this branch is newer than the run": { pulls: [pull(9, { created_at: "2026-01-10T12:30:00Z" })] },
+      "the base was changed by hand": { events: { 9: [{ event: "labeled" }, { event: "base_ref_changed" }] } },
+      "the base was changed by GitHub": { events: { 9: [{ event: "automatic_base_change_succeeded" }] } },
+      "the events cannot be read": { events: {} },
+      "the events fill a page": { events: { 9: Array(100).fill({ event: "labeled" }) } },
+      "the pull requests cannot be read": { pulls: undefined },
+      "the pull requests fill a page": { pulls: Array.from({ length: 100 }, (_, i) => pull(i + 9)) },
+      "no pull request came from that branch": { pulls: [] },
+      "the run came from another branch with the same commit": { run: { 50: pullRun(50, tree, { head_branch: "copy" }) } },
+      "the run has no time": { run: { 50: pullRun(50, tree, { created_at: undefined }) } },
+    };
+    for (const [name, values] of Object.entries(denied)) {
+      set(values);
+      const result = await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) });
+      assert.equal(result.code, 0, name);
+      assert.deepEqual(selected(result), ["api", "web"], name);
+      assert.match(result.stdout, /Run 50 passed on this tree, but its result is not reused: /, name);
+    }
+    set({ pulls: undefined });
+    assert.match((await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) })).stdout, /pull-requests: read/, "the missing permission is named");
+  });
+
+  test("reuse goes on when the other pull request cannot have made the run, and for a push run", async () => {
+    set({ pulls: [pull(9), pull(8, { base: { ref: "other" }, closed_at: "2026-01-10T11:00:00Z" })] });
+    assert.deepEqual(selected(await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) })), [], "closed an hour before the run");
+    set({ events: { 9: [{ event: "merged" }, { event: "closed" }, { event: "head_ref_deleted" }] } });
+    assert.deepEqual(selected(await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) })), [], "the usual events of a merge");
+    set({ run: { 50: apiRun(50, "x", { head_commit: { tree_id: tree } }) }, pulls: undefined });
+    assert.deepEqual(selected(await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) })), [], "a push run uses the workflow of its own tree");
   });
 
   test("denied: a job whose name only begins like the wanted one proves nothing", async () => {
@@ -268,7 +306,7 @@ describe("plan: a passed tree is reused only on trusted evidence", () => {
     const first = other.commit("start", { "apps/api/a.ts": "1\n" });
     other.commit("change a workflow", { ".github/workflows/ci.yml": "name: ci\n" });
     const otherTree = other.git("rev-parse", "HEAD^{tree}");
-    set({ runs: [apiRun(1, first)], artifacts: [{ name: `fast-cicd-passed-${otherTree}`, expired: false, workflow_run: { id: 50, repository_id: 1, head_repository_id: 1 } }], run: { 50: apiRun(50, "x", { event: "pull_request", head_commit: { tree_id: otherTree } }) } });
+    set({ runs: [apiRun(1, first)], artifacts: [{ name: `fast-cicd-passed-${otherTree}`, expired: false, workflow_run: { id: 50, repository_id: 1, head_repository_id: 1 } }], run: { 50: pullRun(50, otherTree) } });
     const result = await run("plan.mjs", [], { cwd: other.dir, env: pushEnv(api) });
     assert.deepEqual(selected(result), ["api", "deep", "web"]);
     assert.ok(Object.values(result.data.jobs).every((job) => !job.reused));

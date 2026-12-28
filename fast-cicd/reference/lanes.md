@@ -85,6 +85,11 @@ holds: the artifact is not expired; it was uploaded by a run of this repository 
 that run is a finished success of this workflow file on `pull_request` or `push`; and the job is
 listed as succeeded among the jobs of that run. A job that was skipped there proves nothing here.
 
+A `pull_request` run uses the workflow file of its merge commit, so one for another base can run a
+file that nobody reviewed. The plan therefore reads the pull requests of the run's branch, with
+`pull-requests: read`. Each one that was open when the run started must go into the branch of this
+push and must never have had another base (KI-76). Otherwise the jobs run, and the plan says why.
+
 Limits, stated plainly:
 
 - Only push runs reuse. A pull request is always tested itself.
@@ -93,13 +98,12 @@ Limits, stated plainly:
 - The secret scan is never reused: the tree can be the same while the history differs.
 - The record expires with the artifact (14 days in the template).
 - Whoever can push a branch to the repository can make a run of the workflow upload such a record.
-  One way: a `pull_request` run uses the workflow of its merge commit, so a pull request from the
-  same head into another base whose workflow file was edited runs that file and can upload a record
-  under the predictable name. Here that skips the tests of a tree that was reviewed and merged, and
-  ships nothing. It is not proof against an insider. A scheduled full run reuses nothing.
+  The check of the base closes the way through another base, but reuse is still no proof against an
+  insider. A scheduled full run reuses nothing.
+- A branch with 100 pull requests or more gets no reuse, because the plan reads one page.
 - A reuse that ships what the pull-request run built, a bundle for a deploy, needs more: a record
-  named after every value the build freezes in, the one merged pull request behind the run, and
-  an expiry margin (`cd.md`, "Ship what the pull request built"; KI-76, KI-77, KI-79).
+  named after every value the build freezes in, the same check of the base, and an expiry margin
+  (`cd.md`, "Ship what the pull request built"; KI-76, KI-77, KI-79).
 - There is a design without an artifact: compare the tree of a merge commit with the tree of its
   second parent and ask for a successful pull-request run of that commit. It covers merge commits
   only. The artifact design also covers squash and rebase merges.

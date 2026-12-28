@@ -77,7 +77,7 @@ The [case log](docs/HISTORY.md) holds 114 cases from real pipelines, tests and p
 | Measuring | 8 | recorded times only; an estimate is never reported as a result |
 | Total | 114 | |
 
-They led to 82 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 46 of them, and the rest are rules the agent follows. These are the most common ones.
+They led to 82 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 47 of them, and the rest are rules the agent follows. These are the most common ones.
 
 ### Where time is lost
 

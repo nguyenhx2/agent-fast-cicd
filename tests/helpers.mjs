@@ -83,6 +83,8 @@ export function run(script, args = [], { cwd, env = {}, input } = {}) {
  *   artifacts  list for actions/artifacts?name=
  *   run        { id: run } for actions/runs/<id>
  *   jobs       { id: [jobs] } for actions/runs/<id>/jobs
+ *   pulls      list for pulls?head=<owner>:<branch>
+ *   events     { number: [events] } for issues/<number>/events; none given means an empty list
  */
 export async function fakeApi(state) {
   const calls = [];
@@ -102,6 +104,8 @@ export async function fakeApi(state) {
     else if (path === "actions/artifacts") body = { artifacts: (state.artifacts ?? []).filter((artifact) => artifact.name === url.searchParams.get("name")) };
     else if ((match = /^actions\/runs\/(\d+)$/.exec(path))) body = state.run?.[match[1]] ?? null;
     else if ((match = /^actions\/runs\/(\d+)\/jobs$/.exec(path))) body = state.jobs?.[match[1]] ? { total_count: state.jobs[match[1]].length, jobs: state.jobs[match[1]] } : null;
+    else if (path === "pulls") body = state.pulls?.filter((pull) => url.searchParams.get("state") === "all" && url.searchParams.get("head") === `${REPOSITORY.split("/")[0]}:${pull.head.ref}`) ?? null;
+    else if ((match = /^issues\/(\d+)\/events$/.exec(path))) body = state.events === undefined ? [] : (state.events[match[1]] ?? null);
     response.writeHead(body ? 200 : 404, { "content-type": "application/json" });
     response.end(JSON.stringify(body ?? { message: "Not Found" }));
   });
@@ -112,6 +116,16 @@ export async function fakeApi(state) {
 /** A run as the API lists it: a finished success of ci.yml in this repository, unless overridden. */
 export function apiRun(id, sha, extra = {}) {
   return { id, head_sha: sha, head_branch: "main", event: "push", status: "completed", conclusion: "success", path: ".github/workflows/ci.yml", repository: { full_name: REPOSITORY }, head_repository: { full_name: REPOSITORY }, ...extra };
+}
+
+/** A successful run of a pull request from the branch `topic`, for the given tree. */
+export function pullRun(id, tree, extra = {}) {
+  return apiRun(id, "x", { event: "pull_request", head_branch: "topic", created_at: "2026-01-10T12:00:00Z", head_commit: { tree_id: tree }, ...extra });
+}
+
+/** The pull request behind `pullRun`: from `topic` into main, merged an hour after the run. */
+export function pull(number, extra = {}) {
+  return { number, head: { ref: "topic" }, base: { ref: "main" }, created_at: "2026-01-10T11:59:57Z", closed_at: "2026-01-10T13:00:00Z", ...extra };
 }
 
 export function pushEnv(api, extra = {}) {

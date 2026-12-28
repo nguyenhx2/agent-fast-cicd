@@ -99,19 +99,15 @@ and a miss builds and tests as usual.
   (KI-77).
 - **Run.** The run that uploaded it is a finished success of this workflow on `pull_request`, from
   this repository, and the tree it tested is the tree of the push.
-- **Pull request.** The `pull_requests` field of the run cannot tie the run to its pull request: it
-  was empty in 6 of 6 such runs (`github-facts.md`). Ask for the pull requests of the head commit
-  instead, and require all of this:
-  - every pull request listed is the merged one, and its base is the release branch;
-  - the run is the only `pull_request` run of the workflow on that head commit;
-  - no pull request from that head into another base was open at or after the run was created (one
-    closed before that does not count);
-  - the merged pull request has no `base_ref_changed` event;
-  - a list that fills a whole page is a miss, because the rest was not read.
-
-  The reason: a `pull_request` run uses the workflow of the pull request's merge commit. A pull
-  request from the same head into another base, whose workflow file was edited, runs that file and
-  can upload a bundle under the same predictable name (KI-76).
+- **Pull request.** The run was for a pull request into the release branch. A `pull_request` run uses
+  the workflow of its merge commit, so one from the same head into another base, whose workflow file
+  was edited, can upload a bundle under the same predictable name (KI-76). The run does not name its
+  pull request after the merge, and the list of pull requests of a commit can leave others out
+  (`github-facts.md`). So list the pull requests of the run's branch
+  (`pulls?state=all&head=OWNER:BRANCH`) and require for each one that was not closed well before the
+  run: it goes into the release branch, it is older than the run, and its events name no change of
+  base. A list that fills a whole page is a miss, because the rest was not read. `doubtAbout` in
+  `scripts/plan.mjs` does this for the passed-tree record and can serve as the model.
 - **Time.** The artifact expires at least a margin after the lookup (3 h in one setup): the deploy
   can wait for a runner, and a short retention runs out in between. A missing or unreadable
   `expires_at` is a miss (KI-79).

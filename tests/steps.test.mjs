@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
-import { LANES, Repo, ROOT, SCRIPTS, apiRun, cleanEnv, fakeApi, pushEnv, run } from "./helpers.mjs";
+import { apiRun, cleanEnv, fakeApi, LANES, pull, pullRun, pushEnv, Repo, ROOT, run, SCRIPTS } from "./helpers.mjs";
 
 const TREE = "a".repeat(40);
 const plan = (jobs) => JSON.stringify({ mode: "changes", event: "pull_request", tree: TREE, head: "b".repeat(40), started: Date.now(), jobs });
@@ -125,7 +125,7 @@ describe("plan, form \"steps\": a passed tree is confirmed from the steps the AP
   const job = (steps, conclusion = "success") => [{ name: "ci", status: "completed", conclusion, steps }];
   const set = (jobs) => {
     for (const key of Object.keys(state)) delete state[key];
-    Object.assign(state, { runs: [apiRun(1, repo.git("rev-parse", "HEAD~1"))], artifacts: [{ name: `fast-cicd-passed-${tree}`, expired: false, workflow_run: { id: 50, repository_id: 1, head_repository_id: 1 } }], run: { 50: apiRun(50, "x", { event: "pull_request", head_commit: { tree_id: tree } }) }, jobs: { 50: jobs } });
+    Object.assign(state, { runs: [apiRun(1, repo.git("rev-parse", "HEAD~1"))], artifacts: [{ name: `fast-cicd-passed-${tree}`, expired: false, workflow_run: { id: 50, repository_id: 1, head_repository_id: 1 } }], run: { 50: pullRun(50, tree) }, jobs: { 50: jobs }, pulls: [pull(9)] });
   };
   const reused = async () => Object.entries((await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api) })).data.jobs).filter(([, entry]) => entry.reused).map(([name]) => name).sort();
   before(async () => {

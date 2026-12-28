@@ -14,7 +14,9 @@ check the docs again when a rule depends on a detail.
 | Concurrency: by default one pending run per group, and an older pending run is cancelled. `queue: max` allows up to 100 pending. `queue: max` together with `cancel-in-progress: true` is a validation error. | Docs: control workflow concurrency |
 | On `pull_request`, `GITHUB_SHA` is the merge commit of `refs/pull/N/merge`. Its first parent is the base, and its tree is the tree a squash merge will have if the base has not moved. | Docs: events that trigger workflows |
 | A run uses the version of the workflow file in the commit or ref of its event; for `pull_request` that is the merge commit. A pull request from the same head into another base therefore runs the workflow file of that base, edited or not. | Docs: workflows ("Each workflow run will use the version of the workflow that is present in the associated commit SHA or Git ref of the event"); events that trigger workflows (`pull_request`) |
-| The `pull_requests` field of a workflow run was an empty list in 6 of 6 `pull_request` runs of merged promotion pull requests whose head branch was in the same repository. A run cannot be tied to its pull request through that field. | Observed in 6 runs, 21 to 28 December 2026 |
+| The `pull_requests` field of a workflow run is filled while the pull request is open (2 of 2 runs) and was an empty list in 6 of 6 `pull_request` runs of merged pull requests whose head branch was in the same repository. After the merge a run cannot be tied to its pull request through that field. | Observed in 8 runs, 21 to 28 December 2026 |
+| `GET /repos/{owner}/{repo}/commits/{sha}/pulls` returns only the merged pull request that brought in the commit once the commit is on the default branch, and otherwise only open and merged ones. So it can leave out a pull request from the same commit into another branch. `GET /repos/{owner}/{repo}/pulls?state=all&head={owner}:{branch}` lists all of a branch. | Docs: REST API endpoints for commits, for pull requests |
+| A change of base shows in `GET /repos/{owner}/{repo}/issues/{number}/events` as `base_ref_changed`, or as `automatic_base_change_succeeded` when GitHub did it. `pull-requests: read` is enough for both lists. | Docs: issue event types; REST API endpoints for issue events |
 | A job `if:` without a status check function gets `success()` added. So a job that needs a failed job is skipped (first row) unless its `if:` names a status function, for example `!cancelled()`. | Docs: expressions (status check functions) |
 | Jobs inside a called (reusable) workflow whose `if:` named no status function were skipped after a job of the caller had failed, although the calling job itself ran. | Observed in one setup, December 2026 |
 | `GET /repos/{owner}/{repo}/actions/artifacts` returns `expires_at` for each artifact, and the schema allows `null`. `actions/download-artifact` downloads from another run with `run-id` and a token that has `actions: read`. | Docs: REST API endpoints for artifacts; README of actions/download-artifact |
@@ -42,6 +44,7 @@ State these as open when they matter, and check before relying on them.
 
 ## How the kit uses the API
 
-Only the plan job calls the API, with `actions: read`, and only to read: the last successful push
-run of this workflow on the branch, artifacts by exact name, one run, and the jobs of that run. No
-other job gets that permission. When a call fails or returns nothing usable, everything runs.
+Only the plan job calls the API, with `actions: read` and `pull-requests: read`, and only to read:
+the last successful push run of this workflow on the branch, artifacts by exact name, one run, the
+jobs of that run, the pull requests of its branch and their events. No other job gets these
+permissions. When a call fails or returns nothing usable, nothing is reused.

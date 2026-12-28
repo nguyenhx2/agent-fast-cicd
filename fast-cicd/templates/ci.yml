@@ -38,6 +38,7 @@ jobs:
     permissions:
       contents: read
       actions: read # last passed run and passed trees; no other job holds it
+      pull-requests: read # which branch a passed pull request went into; without it nothing is reused
     outputs:
       run: ${{ steps.plan.outputs.run }}
       plan: ${{ steps.plan.outputs.plan }}

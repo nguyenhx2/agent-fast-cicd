@@ -5,7 +5,7 @@
 ```text
 gh api "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?per_page=100" > run1.json   # once per run; two or more runs
 python scripts/ci_times.py measure run1.json run2.json
-gh run view RUN_ID --json jobs,createdAt > run1.json   # shorter, but without runner names and waiting times
+gh run view RUN_ID --json jobs,createdAt > run1.json   # has the trigger time, but no runner names
 ```
 
 It prints, per run: wall time (the wait), runner-minutes (the compute), the queue time before the

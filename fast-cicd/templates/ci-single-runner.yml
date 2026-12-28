@@ -38,6 +38,7 @@ on:
 permissions:
   contents: read
   actions: read # last passed run and passed trees
+  pull-requests: read # which branch a passed pull request went into; without it nothing is reused
 
 concurrency:
   group: ci-${{ github.event_name == 'schedule' && 'schedule' || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}

@@ -1530,11 +1530,11 @@
    "id": "H-107",
    "topic": "wrong-green",
    "source": "multi-runner",
-   "title": "Another base branch could have supplied the bundle",
-   "what": "The design for reusing a bundle from a pull-request run accepted any successful pull_request run of the workflow on the head commit.",
-   "why": "A pull_request run uses the workflow of its merge commit. A pull request from the same head into another base, whose workflow file was edited, could upload a bundle under the same predictable name. The pull_requests field of the run was empty in 6 of 6 runs, so the run could not be tied to its pull request that way.",
-   "fix": "Take the record only when every pull request of the head commit is the merged one into the release branch, the run is the only pull_request run on that commit, no pull request into another base was open at or after the run was created, the base was never changed, and no list filled a whole page.",
-   "sure": "Found in review before the reuse was used; not tried against the live service.",
+   "title": "Another base branch could have supplied the result",
+   "what": "The design for reusing a bundle from a pull-request run accepted any successful pull_request run of the workflow on the head commit. The record of passed trees in this kit had the same gap up to version 0.1.1: a push could skip its tests on the word of a workflow file that nobody had reviewed.",
+   "why": "A pull_request run uses the workflow of its merge commit. A pull request from the same head into another base, whose workflow file was edited, could upload the record under the same predictable name. The pull_requests field of the run was empty in 6 of 6 runs after the merge. The first design for the fix asked for the pull requests of the commit, but that list can leave out the one into the other base.",
+   "fix": "plan.mjs reads the pull requests of the run's branch. Each one that can have started the run must go into the branch of the push, be older than the run and never have had another base. If that cannot be read in full, the jobs run and the plan says why.",
+   "sure": "Found in review, no known use of the gap. The denied cases are tests against a fake API; the attack was not tried on the live service. The gap in the list of a commit is taken from GitHub's documentation.",
    "links": [],
    "used_in": [
     "KI-76"

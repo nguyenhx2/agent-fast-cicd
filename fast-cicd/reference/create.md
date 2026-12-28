@@ -45,7 +45,8 @@ have yet.
 ## What the template already carries
 
 Triggers without path filters, a concurrency group per branch with scheduled and manual runs
-apart, least rights (`contents: read`; `actions: read` on the plan job only), pinned actions, the
+apart, least rights (`contents: read`; `actions: read` and
+`pull-requests: read` on the plan job only), pinned actions, the
 plan with secret scan and container clean-up, the gate with its upload of the passed-tree record.
 Keep those parts when you edit; `audit.mjs` tells you when one is gone.
 

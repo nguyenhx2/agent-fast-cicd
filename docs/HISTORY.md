@@ -258,12 +258,12 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - How sure: Seen in a real pipeline. Later two more browser tests that failed only under load were real faults as well. (H-098, multi-runner setup; rules: KI-69)
 
 <a id="h-107"></a>
-### Another base branch could have supplied the bundle
+### Another base branch could have supplied the result
 
-- What happened: The design for reusing a bundle from a pull-request run accepted any successful pull_request run of the workflow on the head commit.
-- Why: A pull_request run uses the workflow of its merge commit. A pull request from the same head into another base, whose workflow file was edited, could upload a bundle under the same predictable name. The pull_requests field of the run was empty in 6 of 6 runs, so the run could not be tied to its pull request that way.
-- What fixed it: Take the record only when every pull request of the head commit is the merged one into the release branch, the run is the only pull_request run on that commit, no pull request into another base was open at or after the run was created, the base was never changed, and no list filled a whole page.
-- How sure: Found in review before the reuse was used; not tried against the live service. (H-107, multi-runner setup; rules: KI-76)
+- What happened: The design for reusing a bundle from a pull-request run accepted any successful pull_request run of the workflow on the head commit. The record of passed trees in this kit had the same gap up to version 0.1.1: a push could skip its tests on the word of a workflow file that nobody had reviewed.
+- Why: A pull_request run uses the workflow of its merge commit. A pull request from the same head into another base, whose workflow file was edited, could upload the record under the same predictable name. The pull_requests field of the run was empty in 6 of 6 runs after the merge. The first design for the fix asked for the pull requests of the commit, but that list can leave out the one into the other base.
+- What fixed it: plan.mjs reads the pull requests of the run's branch. Each one that can have started the run must go into the branch of the push, be older than the run and never have had another base. If that cannot be read in full, the jobs run and the plan says why.
+- How sure: Found in review, no known use of the gap. The denied cases are tests against a fake API; the attack was not tried on the live service. The gap in the list of a commit is taken from GitHub's documentation. (H-107, multi-runner setup; rules: KI-76)
 
 <a id="h-108"></a>
 ### The same tree is not the same build

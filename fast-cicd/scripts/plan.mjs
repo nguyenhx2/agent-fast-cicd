@@ -20,7 +20,9 @@
 //     everything runs. The same when the API gives no list of full runs;
 //   - a result is reused only for the identical tree, only on a push, only from a successful run of
 //     this workflow in this repository whose head commit has exactly this tree, never when the range
-//     changes .github/ or the kit, and each job is checked against the jobs of that run.
+//     changes .github/ or the kit, and each job is checked against the jobs of that run;
+//   - a pull_request run counts only when every pull request that can have started it goes into the
+//     branch of this push: for another base GitHub runs the workflow file of that other base.
 import { dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_CONFIG, EVIDENCE_PREFIX, Problem, classify, die, git, gitList, isAncestor, isCommit, laneOf, loadConfig, machineLine, parseArgs, shorten, tryGit, writeOutput, writeSummary } from "./lib.mjs";
@@ -90,8 +92,34 @@ async function lastPassed(workflow, branch, event, head) {
   return { reason: "no passed commit is an ancestor of this one (history rewritten, or the clone is shallow)" };
 }
 
-/** Jobs that a trusted earlier run passed on exactly this tree. */
+/**
+ * Why a pull_request run proves nothing for this push, or "" if it does. The run object names no pull
+ * request once that is merged, and the list by commit leaves out pull requests into other branches, so
+ * the pull requests of the run's branch are read. One that was closed well before the run, or is newer,
+ * cannot have started it; the margin covers the delay between a pull request and its run.
+ */
+async function doubtAbout(run) {
+  const target = String(env.GITHUB_REF ?? "").replace(/^refs\/heads\//, "");
+  const started = Date.parse(run.created_at);
+  const margin = 10 * 60 * 1000;
+  const pulls = await api(`pulls?state=all&per_page=100&head=${encodeURIComponent(`${env.GITHUB_REPOSITORY.split("/")[0]}:${run.head_branch}`)}`);
+  if (!Array.isArray(pulls)) return "its pull request could not be read (the plan job needs `pull-requests: read`)";
+  if (pulls.length >= 100) return "its branch has more pull requests than one page of the API holds";
+  const possible = pulls.filter((pull) => !(Date.parse(pull.closed_at) < started - margin));
+  if (possible.length === 0) return "no pull request of its branch was open at that time";
+  for (const pull of possible) {
+    if (pull.head?.ref !== run.head_branch || pull.base?.ref !== target) return `pull request ${pull.number} goes into another branch`;
+    if (!(Date.parse(pull.created_at) <= started)) return `pull request ${pull.number} is newer than the run`;
+    const events = await api(`issues/${pull.number}/events?per_page=100`);
+    if (!Array.isArray(events) || events.length >= 100) return `the events of pull request ${pull.number} could not be read in full`;
+    if (events.some((event) => String(event.event).includes("base"))) return `pull request ${pull.number} had another base`;
+  }
+  return "";
+}
+
+/** Jobs that a trusted earlier run passed on exactly this tree, or a note why its result is not used. */
 async function passedOnTree(tree) {
+  let note = "";
   const answer = await api(`actions/artifacts?name=${EVIDENCE_PREFIX}${tree}&per_page=20`);
   for (const artifact of answer?.artifacts ?? []) {
     const from = artifact.workflow_run;
@@ -103,6 +131,11 @@ async function passedOnTree(tree) {
     // The name of the artifact is only a claim. The run itself must have been for this tree. For a
     // pull request that is the tree of its head commit: a branch behind its base gets no reuse.
     if (run.head_commit?.tree_id !== tree) continue;
+    const doubt = run.event === "pull_request" ? await doubtAbout(run) : "";
+    if (doubt) {
+      note = `Run ${run.id} passed on this tree, but its result is not reused: ${doubt}.`;
+      continue;
+    }
     const list = await api(`actions/runs/${from.id}/jobs?filter=latest&per_page=100`);
     if (!list || !Array.isArray(list.jobs) || list.jobs.length < (list.total_count ?? Infinity)) continue;
     const done = (job) => job.status === "completed" && job.conclusion === "success";
@@ -118,7 +151,7 @@ async function passedOnTree(tree) {
     });
     return { run: from.id, jobs: passed };
   }
-  return null;
+  return { jobs: [], note };
 }
 
 // ---------------------------------------------------------------- the plan of a CI run
@@ -196,7 +229,7 @@ async function planRun() {
 
   // The secret scan reads history, and history differs even where the tree is the same: never reused.
   const range = base ? `${base}..${head}` : "--all";
-  const notes = [];
+  const notes = reused?.note ? [reused.note] : [];
   if (base) {
     const skipped = git(["log", "--format=%H%x00%B%x00", `${base}..${head}`]).split("\0");
     let count = 0;
