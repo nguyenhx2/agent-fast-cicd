@@ -318,6 +318,68 @@ class TotalsTest(ScriptTest):
         self.assert_bad(self.run_script("measure", self.file("run.json", run)), '"gate"', "not a timestamp")
 
 
+def with_runners(run, *names):
+    """The run as the REST API gives it, each job with its creation time 0 s and the runner_name given in order."""
+    found = rest(run, **{item["name"].replace(" ", "_"): 0 for item in run["jobs"]})
+    for item, name in zip(found["jobs"], names):
+        item["runner_name"] = name
+    return found
+
+
+class CapacityTest(ScriptTest):
+    def test_different_runners_and_the_waited_time_of_all_jobs(self):
+        found = self.measure(with_runners(one_runner(), "runner-1", "runner-2", "runner-1", "runner-3"))
+        self.assertEqual(found["runners_used"], 3)
+        self.assertEqual(found["jobs_without_runner_name"], [])
+        self.assertEqual(found["waited_seconds_total"], 0 + 78 + 200 + 380)
+        text = self.text("measure", self.file("run.json", with_runners(one_runner(), "a", "b", "a", "a")))
+        self.assertIn("runners: 2; waited from creation to start, all jobs together: 11.0 min (658 s)", text)
+
+    def test_fewer_runners_stand_beside_a_longer_wall_time(self):
+        # Before: four jobs on four runners. After: every job shorter, but one runner, so the wall time grows.
+        before = with_runners({"jobs": [job(f"part {i}", 0, 100) for i in range(4)]}, "a", "b", "c", "d")
+        after = with_runners({"jobs": [job(f"part {i}", i * 80, i * 80 + 80) for i in range(4)]}, "a", "a", "a", "a")
+        document = self.document("measure", self.file("before.json", before), self.file("after.json", after))
+        found = [(run["wall_minutes"] * 60, run["runner_minutes"] * 60, run["runners_used"]) for run in document["runs"]]
+        self.assertEqual([tuple(round(x) for x in item) for item in found], [(100, 400, 4), (320, 320, 1)])
+
+    def test_a_job_without_a_runner_name_makes_the_count_unknown(self):
+        for value in (None, "", "  ", 7, ["runner-1"]):
+            with self.subTest(value=value):
+                run = with_runners(one_runner(), "runner-1", "runner-2", "runner-1", "runner-2")
+                run["jobs"][2]["runner_name"] = value
+                found = self.measure(run)
+                self.assertIsNone(found["runners_used"])
+                self.assertEqual(found["jobs_without_runner_name"], ["browser tests"])
+        del run["jobs"][2]["runner_name"]
+        self.assertIsNone(self.measure(run)["runners_used"])
+        text = self.text("measure", self.file("run.json", run))
+        self.assertIn('runners: unknown, no runner_name for "browser tests"', text)
+        self.assertNotIn("runners: 2", text)
+
+    def test_a_file_of_gh_run_view_has_no_runner_names(self):
+        found = self.measure(example())
+        self.assertIsNone(found["runners_used"])
+        self.assertEqual(found["jobs_without_runner_name"], ["Web build", "API tests (1)", "API tests (2)", "Report"])
+        text = self.text("measure", self.file("run.json", example()))
+        self.assertIn("runners: unknown, no job has a runner_name (gh run view does not write it", text)
+
+    def test_skipped_jobs_do_not_count(self):
+        run = with_runners(one_runner(), "a", "b", "a", "b")
+        run["jobs"].append({"name": "deploy", "conclusion": "skipped", "started_at": NOT_SET, "completed_at": NOT_SET})
+        self.assertEqual(self.measure(run)["runners_used"], 2)
+
+    def test_a_job_without_a_creation_time_makes_the_waited_time_unknown(self):
+        run = with_runners(one_runner(), "a", "b", "a", "b")
+        del run["jobs"][3]["created_at"]
+        found = self.measure(run)
+        self.assertIsNone(found["waited_seconds_total"])
+        self.assertEqual(found["jobs_without_creation_time"], ["gate"])
+        self.assertEqual(found["runners_used"], 2)
+        text = self.text("measure", self.file("run.json", run))
+        self.assertIn('all jobs together: unknown, no creation time for "gate"', text)
+
+
 class IdleTest(ScriptTest):
     def stretches(self, run):
         return [(s["seconds"], s["ended_before"], s["started_after"]) for s in self.measure(run)["idle_stretches"]]

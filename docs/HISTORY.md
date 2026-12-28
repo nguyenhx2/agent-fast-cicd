@@ -12,8 +12,8 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | [Runners and caches](#runners-and-caches) | 20 |
 | [Tests](#tests) | 13 |
 | [Deploy and release](#deploy-and-release) | 12 |
-| [Measuring](#measuring) | 7 |
-| Total | 113 |
+| [Measuring](#measuring) | 8 |
+| Total | 114 |
 
 ## A pipeline that ends green wrongly
 
@@ -907,3 +907,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: An unchanged job in the same run also took 11 s, and a control run of the same day without the change took 12 and 28 s. The saving could not be credited to the change.
 - What fixed it: Compare a step saving with an unchanged job of the same run, or with a control run of the same day, before crediting it.
 - How sure: Measured, one run with the change and one control run. (H-111, multi-runner setup; rules: KI-81)
+
+<a id="h-114"></a>
+### Slower after a change, with fewer runners
+
+- What happened: A promotion run after a change took 16.1 min against 11.2 and 12.2 before, although every job got shorter: runner-minutes 43.2 against 58.8 and 62.3, slowest test part 413 s against 626 and 597.
+- Why: 6 runners took the jobs, with at most 4 at once, against 9 with at most 7 before. Test parts waited 86 to 559 s for a runner.
+- What fixed it: Report the number of runners and the waited time beside every before and after. ci_times.py measure now prints both from a file of the REST API, and says unknown when a job lacks the value.
+- How sure: Measured, two runs before and one after. Why fewer runners were free was not recorded. (H-114, multi-runner setup; rules: KI-83)

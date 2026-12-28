@@ -105,7 +105,8 @@ step that only prints it is never green).
 ## How to report
 
 - After each change give two numbers, before and after: the wait (trigger to gate) and the
-  runner-minutes. A shorter wait bought with more runner-minutes shows both.
+  runner-minutes. A shorter wait bought with more runner-minutes shows both. Put the number of
+  runners beside them; with fewer runners a better pipeline can look slower (KI-83).
 - Durations come from `ci_times.py measure`, which reads the API's timestamps. Do not add times by
   hand. Give the time of the jobs and the time from trigger to end, both from the same run.
 - Mark every number as measured (date, runs, conditions), simulated or estimated. Never present a

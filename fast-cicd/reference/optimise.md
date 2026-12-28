@@ -3,8 +3,9 @@
 ## 1. Measure
 
 ```text
-gh run view RUN_ID --json jobs,createdAt > run.json        # once per run; two or more runs
+gh api "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?per_page=100" > run1.json   # once per run; two or more runs
 python scripts/ci_times.py measure run1.json run2.json
+gh run view RUN_ID --json jobs,createdAt > run1.json   # shorter, but without runner names and waiting times
 ```
 
 It prints, per run: wall time (the wait), runner-minutes (the compute), the queue time before the
@@ -14,7 +15,9 @@ the runners were not all used), and per job its three slowest steps. With `--pla
 were free, and how many runner-minutes stayed unused. Timestamps do not tell the reason (KI-70); one
 possible reason is a runner that needs a minute to come back after each job (KI-48).
 Take green runs of the same kind of change. Note date, number of runs and what else the machines
-were doing.
+were doing. From a file of the REST API `measure` also prints how many different runners took the
+jobs and how long all jobs waited from creation to start; it says "unknown" when a job lacks the
+value, and never guesses.
 
 Two numbers describe every state and every change: the wait from trigger to gate, and the
 runner-minutes. Runner-minutes stand in for compute. Power is not measured, so make no claim in
@@ -74,6 +77,10 @@ simulation (KI-72). Simulate your own pipeline before you try it.
 
 ## 4. Prove it
 
+- Compare runs only with the number of runners beside them. In one setup a run after a change took
+  16.1 min against 11.2 and 12.2 before, although every job got shorter (runner-minutes 43.2 against
+  58.8 and 62.3): it had 6 runners with at most 4 jobs at once, against 9 with at most 7, and test
+  parts waited 86 to 559 s for a runner (KI-83). Repeat the run when the runners differ.
 - Run the changed pipeline and measure it the same way. Report before and after, wait and
   runner-minutes, with kind (measured, simulated, estimated), date, runs and conditions. A slower
   result is reported like any other.

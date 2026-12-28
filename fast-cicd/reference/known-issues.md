@@ -14,8 +14,8 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | Wrong green | 33 |
 | Slow for a reason nobody had looked for | 21 |
 | Runners, containers, concurrency | 21 |
-| Measuring and estimating | 6 |
-| Total | 81 |
+| Measuring and estimating | 7 |
+| Total | 82 |
 
 ## Wrong green
 
@@ -117,6 +117,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-73 | A reported duration is wrong | Start and end times were added by hand | A script computes durations from the API's timestamps; the time of the jobs and the time from trigger to end come from the same query; a stated sum is checked against its parts | `ci_times.py measure` |
 | KI-74 | A cause is written down that the data rule out | The explanation sounds right and nobody checks it against the way the number was made | State a cause only when the data support it; otherwise say that the reason was not recorded | rule, `SKILL.md` |
 | KI-81 | A step saving is credited to a change that did not cause it | Step times swing between runs (KI-71). A sparse checkout seemed to cut checkout from 27-56 s to 11 s; an unchanged job in the same run also took 11 s, and a control run of the same day without the change took 12 and 28 s | Before crediting a step saving, compare with an unchanged job of the same run or with a control run of the same day | rule, `reference/optimise.md` |
+| KI-83 | A change seems to make the run slower although every job got shorter | The run after the change had fewer runners: 6 with at most 4 jobs at once, against 9 with at most 7 before. Wall time went from 11.2 and 12.2 to 16.1 min while runner-minutes fell from 58.8 and 62.3 to 43.2, and test parts waited 86 to 559 s for a runner | Put the number of runners and the waited time beside every before and after; repeat the run when they differ | `ci_times.py measure` (runners and waited time from a file of the REST API, unknown when missing), rule in `reference/optimise.md` |
 
 ## Considered and dropped, with the reason
 

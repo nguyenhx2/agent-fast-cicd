@@ -208,6 +208,21 @@ The untouched job got as fast as the changed one, so the saving is not credited 
 The refreshed values were about 1.6 times the old ones, so the target time per part had to go from 200
 to 340 to keep the same number of parts.
 
+### A promotion run with fewer runners
+
+The same pipeline for a promotion pull request, before and after a change that made every job shorter.
+
+| Run | Wait | Runner time | Slowest test part |
+|---|---|---|---|
+| Before | 11.2 min | 58.8 min | 626 s |
+| Before | 12.2 min | 62.3 min | 597 s |
+| After | 16.1 min | 43.2 min | 413 s |
+
+Before, 9 different runners took the jobs, with at most 7 at once. After, 6 runners, with at most 4 at
+once, and test parts waited 86 to 559 s for a runner. Every job got shorter and the wait still grew;
+without the runner count beside it, the comparison would blame the change. Why fewer runners were free
+was not recorded.
+
 ## What did not help
 
 - Splitting the work into more jobs on a single runner.
