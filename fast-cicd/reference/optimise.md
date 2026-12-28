@@ -77,6 +77,10 @@ simulation (KI-72). Simulate your own pipeline before you try it.
 - Run the changed pipeline and measure it the same way. Report before and after, wait and
   runner-minutes, with kind (measured, simulated, estimated), date, runs and conditions. A slower
   result is reported like any other.
+- Credit a saving in one step only against a control: the same step in a job the change did not
+  touch, in the same run, or a run of the same day without the change. In one setup a checkout fell
+  from 27-56 s to 11 s after a change, and the untouched job of the same run fell to 11 s as well
+  (KI-81).
 - Prove that it still says no: `review.md` lists the denied cases. At least the ones your change
   touches.
 - Run `audit.mjs` and `plan.mjs check`.

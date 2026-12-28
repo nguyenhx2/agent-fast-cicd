@@ -78,7 +78,59 @@ node ci/plan.mjs diff --base <commit of the last successful release> --config .g
   upload can have created one (KI-49).
 
 Report a deploy change like any other: the wait and the runner-minutes, before and after, measured
-or estimated. This skill has no measured deploy times yet, so an expected gain is an estimate.
+or estimated. The skill has measured deploy times from one setup only (the next section), so for any
+other change an expected gain is an estimate.
+
+## Ship what the pull request built
+
+A promotion pull request from an integration branch into the release branch, merged with a merge
+commit, gives the release branch exactly the tree that the pull-request run tested, as long as the
+release branch did not move. The push of that merge can then deploy the bundle the pull-request run
+built, instead of building and testing it again. In one setup the deploy took 6.3 min instead of 9.8
+and 8.1, and 3.9 runner-minutes instead of 19.7 and 14.9; the pull-request run paid about 19 s to pack
+and upload the bundle. The secret scan of the new commits still runs (`lanes.md`).
+
+The uploaded bundle is a claim. Take it only when every one of these holds. Anything else is a miss,
+and a miss builds and tests as usual.
+
+- **Name.** The record is named after the tree and after every value the build freezes into the
+  bundle: a version made from the date and a deploy count, a public setting. The same tree is not
+  the same build; with the tree alone the reused bundle carries the version of the day it was built
+  (KI-77).
+- **Run.** The run that uploaded it is a finished success of this workflow on `pull_request`, from
+  this repository, and the tree it tested is the tree of the push.
+- **Pull request.** The `pull_requests` field of the run cannot tie the run to its pull request: it
+  was empty in 6 of 6 such runs (`github-facts.md`). Ask for the pull requests of the head commit
+  instead, and require all of this:
+  - every pull request listed is the merged one, and its base is the release branch;
+  - the run is the only `pull_request` run of the workflow on that head commit;
+  - no pull request from that head into another base was open at or after the run was created (one
+    closed before that does not count);
+  - the merged pull request has no `base_ref_changed` event;
+  - a list that fills a whole page is a miss, because the rest was not read.
+
+  The reason: a `pull_request` run uses the workflow of the pull request's merge commit. A pull
+  request from the same head into another base, whose workflow file was edited, runs that file and
+  can upload a bundle under the same predictable name (KI-76).
+- **Time.** The artifact expires at least a margin after the lookup (3 h in one setup): the deploy
+  can wait for a runner, and a short retention runs out in between. A missing or unreadable
+  `expires_at` is a miss (KI-79).
+- **Download.** By run id, with `actions: read` for that job only. Once CI was skipped because of a
+  hit, a failed download fails the deploy; it does not build in its place. A re-run looks again.
+
+Fail closed, and do not let a failed lookup block everything (KI-78):
+
+- A job `if:` without a status function implies `success()`. When the lookup job fails, a CI job
+  that needs it is skipped, and the deploy that needs CI is blocked, or ships untested if it only asks
+  for "not failed". Write the CI job as `if: ${{ !cancelled() && <your conditions> &&
+  needs.reuse.outputs.hit != 'true' }}`: a failed lookup then means a full build.
+- The deploy judges `needs.ci.result`, the result of every other check it depends on, and the hit
+  itself: it ships when CI succeeded, or when CI was skipped and the hit is `'true'`, and never
+  otherwise.
+- Every job of a called (reusable) workflow states `!cancelled()` too. In one setup a failed job of
+  the caller skipped the jobs inside the called workflow.
+- A job after CI that is not part of the deploy (release notes, a notice) needs the same:
+  `!cancelled()` plus explicit results, or a hit skips it.
 
 ## Rights
 

@@ -1508,6 +1508,122 @@
    "used_in": [
     "KI-69"
    ]
+  },
+  {
+   "id": "H-106",
+   "topic": "deploy-release",
+   "source": "multi-runner",
+   "title": "A deploy builds again what the pull request built",
+   "what": "A promotion pull request from an integration branch into the release branch was merged with a merge commit. Its tree was the tree the pull-request run had tested, and the deploy after the merge built and tested it again: 9.8 and 8.1 min, 19.7 and 14.9 runner-minutes.",
+   "why": "Nothing carried the result and the bundle of the pull-request run to the deploy.",
+   "fix": "The pull-request run packs and uploads the bundle under a name made from the tree and the version, which costs about 19 s. The deploy looks it up, checks it and ships it: 6.3 min and 3.9 runner-minutes. Without the wait for a runner it would have been 3.6 min (simulated).",
+   "sure": "Measured, two runs before and one after. The value without the runner wait is simulated.",
+   "links": [],
+   "used_in": [
+    "KI-76",
+    "KI-77",
+    "KI-78",
+    "KI-79"
+   ]
+  },
+  {
+   "id": "H-107",
+   "topic": "wrong-green",
+   "source": "multi-runner",
+   "title": "Another base branch could have supplied the bundle",
+   "what": "The design for reusing a bundle from a pull-request run accepted any successful pull_request run of the workflow on the head commit.",
+   "why": "A pull_request run uses the workflow of its merge commit. A pull request from the same head into another base, whose workflow file was edited, could upload a bundle under the same predictable name. The pull_requests field of the run was empty in 6 of 6 runs, so the run could not be tied to its pull request that way.",
+   "fix": "Take the record only when every pull request of the head commit is the merged one into the release branch, the run is the only pull_request run on that commit, no pull request into another base was open at or after the run was created, the base was never changed, and no list filled a whole page.",
+   "sure": "Found in review before the reuse was used; not tried against the live service.",
+   "links": [],
+   "used_in": [
+    "KI-76"
+   ]
+  },
+  {
+   "id": "H-108",
+   "topic": "wrong-green",
+   "source": "multi-runner",
+   "title": "The same tree is not the same build",
+   "what": "A bundle reused for an identical tree would have carried the version of the day it was built.",
+   "why": "The build freezes a version made from the date and a deploy count into the bundle, and the record was named after the tree only.",
+   "fix": "Name the record after the tree and every value the build freezes in.",
+   "sure": "Found in one setup while the reuse was built; not measured.",
+   "links": [],
+   "used_in": [
+    "KI-77"
+   ]
+  },
+  {
+   "id": "H-109",
+   "topic": "deploy-release",
+   "source": "multi-runner",
+   "title": "A failed lookup blocked the deploy",
+   "what": "The job that looks for an earlier result failed. The CI job was skipped, and the deploy that needed it was blocked.",
+   "why": "A job if: without a status function implies success(), so a job that needs a failed job is skipped. Jobs inside a called workflow were skipped as well, and a later job for release notes was skipped when CI was skipped after a hit.",
+   "fix": "The CI job runs on !cancelled() and no hit, so a failed lookup means a full build. The deploy judges the results of CI, of every check and the hit explicitly. Every job of the called workflow and every later job states !cancelled() and judges results itself.",
+   "sure": "Seen in a real pipeline.",
+   "links": [],
+   "used_in": [
+    "KI-78"
+   ]
+  },
+  {
+   "id": "H-110",
+   "topic": "deploy-release",
+   "source": "multi-runner",
+   "title": "A found artifact can be gone at the download",
+   "what": "An artifact that the lookup found could expire before the deploy downloaded it.",
+   "why": "Its retention is short, and the deploy can wait for a runner in between.",
+   "fix": "Require that it expires at least 3 h after the lookup, and treat a missing or unreadable expiry as a miss. Once CI was skipped for the hit, a failed download fails the deploy; a re-run looks again.",
+   "sure": "Found in review. The margin is a choice, not measured.",
+   "links": [],
+   "used_in": [
+    "KI-79"
+   ]
+  },
+  {
+   "id": "H-111",
+   "topic": "measuring",
+   "source": "multi-runner",
+   "title": "A faster checkout that the change did not cause",
+   "what": "A sparse checkout dropped a third of the compressed tree, and checkout went from 27 to 56 s down to 11 s.",
+   "why": "An unchanged job in the same run also took 11 s, and a control run of the same day without the change took 12 and 28 s. The saving could not be credited to the change.",
+   "fix": "Compare a step saving with an unchanged job of the same run, or with a control run of the same day, before crediting it.",
+   "sure": "Measured, one run with the change and one control run.",
+   "links": [],
+   "used_in": [
+    "KI-81"
+   ]
+  },
+  {
+   "id": "H-112",
+   "topic": "tests",
+   "source": "multi-runner",
+   "title": "Test parts drift apart after weeks",
+   "what": "The slowest test part was 10 to 27% above the average part.",
+   "why": "The table of times was about six weeks old and lacked nearly a third of the test files, which all got the median. Refreshed from the median of 4 full runs, the values were about 1.6 times the old ones, so the target per part that decided the number of parts had to go from 200 to 340.",
+   "fix": "Refresh the whole table from several full runs, count the files without a time, and set the target per part again when the scale changes. The slowest part was then 13% above the average.",
+   "sure": "Measured, one run after the refresh. The number of runs behind the range before was not recorded.",
+   "links": [],
+   "used_in": [
+    "KI-82"
+   ]
+  },
+  {
+   "id": "H-113",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "Commands that fail in Git Bash on Windows",
+   "what": "In Git Bash, git show origin/<branch>:<path> stopped with an unknown revision, and a script that filtered JSON with jq did not run.",
+   "why": "MSYS path conversion rewrote the argument to origin\\<branch>;<path>; it does that for a path that starts with a dot, such as .github/. jq was not installed.",
+   "fix": "MSYS_NO_PATHCONV=1 for that command, or PowerShell or Node. Filter JSON with gh --jq.",
+   "sure": "Seen in one setup; the path conversion was reproduced with Git for Windows on 28 December 2026.",
+   "links": [],
+   "used_in": [
+    "KI-80",
+    "KI-46"
+   ]
   }
  ]
 }
