@@ -1,7 +1,7 @@
 # Benchmarks
 
-What two private repositories gained with fast-cicd, measured on 26 and 27 December 2026 on their own
-runners. The comparison comes first, the runs behind it follow. Take the values as examples: another
+What two private repositories gained with fast-cicd, measured between 21 and 28 December 2026 on their
+own runners. The comparison comes first, the runs behind it follow. Take the values as examples: another
 repository has other tests and other machines.
 
 **Wait** is the time from the trigger to the end of the last job, taken from GitHub's timestamps.
@@ -169,6 +169,43 @@ One release each. The first one had eight starts in all; the other five came fro
 were the first start. The second release was green at its first start. It was smaller and had no database migration, so this is no clean
 comparison. The local round found two faults that CI would have reported, both with the one-line
 checks of the workflow file, which take under a minute.
+
+### Deploy after a promotion, reusing what the pull request built
+
+A promotion pull request from an integration branch into the release branch, merged with a merge
+commit. After the change the deploy ships the bundle that the pull-request run built for the same
+tree, instead of building and testing it again (`fast-cicd/reference/cd.md`).
+
+| Deploy | Wait | Runner time | Note |
+|---|---|---|---|
+| Builds and tests again | 9.8 min | 19.7 min | |
+| Builds and tests again | 8.1 min | 14.9 min | |
+| Ships the bundle of the pull-request run | 6.3 min | 3.9 min | without the wait for a runner 3.6 min, simulated |
+
+The pull-request run pays about 19 s more to pack and upload the bundle.
+
+### A step saving without a control
+
+A sparse checkout left out about a third of the compressed tree. One run with the change, one control
+run of the same day without it.
+
+| Run | Checkout of the changed job | Checkout of a job the change did not touch |
+|---|---|---|
+| Earlier runs, number not recorded | 27 to 56 s | |
+| With the change | 11 s | 11 s |
+| Control run of the same day, without the change | 12 s and 28 s | |
+
+The untouched job got as fast as the changed one, so the saving is not credited to the change.
+
+### Test parts after refreshing the table of times
+
+| Table of times | Slowest part above the average part | Runs |
+|---|---|---|
+| About six weeks old, 41 of 133 files without a time | 10 to 27% | number not recorded |
+| Median of 4 full runs, every file with a time | 13% | 1 |
+
+The refreshed values were about 1.6 times the old ones, so the target time per part had to go from 200
+to 340 to keep the same number of parts.
 
 ## What did not help
 

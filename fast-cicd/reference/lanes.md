@@ -93,8 +93,13 @@ Limits, stated plainly:
 - The secret scan is never reused: the tree can be the same while the history differs.
 - The record expires with the artifact (14 days in the template).
 - Whoever can push a branch to the repository can make a run of the workflow upload such a record.
-  That is the same group that can propose a change to the workflow, so reuse adds no new power, but
-  it is not proof against an insider. A scheduled full run reuses nothing.
+  One way: a `pull_request` run uses the workflow of its merge commit, so a pull request from the
+  same head into another base whose workflow file was edited runs that file and can upload a record
+  under the predictable name. Here that skips the tests of a tree that was reviewed and merged, and
+  ships nothing. It is not proof against an insider. A scheduled full run reuses nothing.
+- A reuse that ships what the pull-request run built, a bundle for a deploy, needs more: a record
+  named after every value the build freezes in, the one merged pull request behind the run, and
+  an expiry margin (`cd.md`, "Ship what the pull request built"; KI-76, KI-77, KI-79).
 - There is a design without an artifact: compare the tree of a merge commit with the tree of its
   second parent and ask for a successful pull-request run of that commit. It covers merge commits
   only. The artifact design also covers squash and rebase merges.

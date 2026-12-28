@@ -14,6 +14,12 @@ node ci/shards.mjs split   --files test-files.txt --times ci/test-times.json --s
 - Whole files, by measured time, the longest first into the emptiest part.
 - `ci/test-times.json` is `{ "path": seconds }`, kept in the repository and refreshed from the
   reports of recorded runs. A file without a time gets the median, so a new test is never dropped.
+- Refresh the whole table at once, from the median of several full runs, never file by file: times
+  of one week and of another do not mix. Look at `withoutTime` in the output of `split` (without
+  `--index`): many files without a time mean the table is stale. When the new values are on another
+  scale, set again whatever was derived from the old ones, such as a target time per part. In one
+  setup a table of about six weeks lacked 41 of 133 files and its values were about 1.6 times too
+  low; refreshed, the slowest part went from 10 to 27% above the average to 13%, in one run (KI-82).
 - The longest file sets the limit. `suggest` prints the longest part for each count and where more
   parts stop helping. An example, calculated from recorded test times with one file of 9.2 minutes:
   three parts take 20.2 minutes at most, five 12.9, six 12.3. Five is enough there, and after that

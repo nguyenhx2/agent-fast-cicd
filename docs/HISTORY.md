@@ -7,13 +7,13 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 
 | Topic | Cases |
 | --- | --- |
-| [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 31 |
+| [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 33 |
 | [Slow pipelines](#slow-pipelines) | 28 |
-| [Runners and caches](#runners-and-caches) | 19 |
-| [Tests](#tests) | 12 |
-| [Deploy and release](#deploy-and-release) | 9 |
-| [Measuring](#measuring) | 6 |
-| Total | 105 |
+| [Runners and caches](#runners-and-caches) | 20 |
+| [Tests](#tests) | 13 |
+| [Deploy and release](#deploy-and-release) | 12 |
+| [Measuring](#measuring) | 7 |
+| Total | 113 |
 
 ## A pipeline that ends green wrongly
 
@@ -256,6 +256,22 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: The fault showed only when the page was slow.
 - What fixed it: Find the cause before the job is repeated. With the processor slowed down in the browser three of four attempts failed, instead of one in many.
 - How sure: Seen in a real pipeline. Later two more browser tests that failed only under load were real faults as well. (H-098, multi-runner setup; rules: KI-69)
+
+<a id="h-107"></a>
+### Another base branch could have supplied the bundle
+
+- What happened: The design for reusing a bundle from a pull-request run accepted any successful pull_request run of the workflow on the head commit.
+- Why: A pull_request run uses the workflow of its merge commit. A pull request from the same head into another base, whose workflow file was edited, could upload a bundle under the same predictable name. The pull_requests field of the run was empty in 6 of 6 runs, so the run could not be tied to its pull request that way.
+- What fixed it: Take the record only when every pull request of the head commit is the merged one into the release branch, the run is the only pull_request run on that commit, no pull request into another base was open at or after the run was created, the base was never changed, and no list filled a whole page.
+- How sure: Found in review before the reuse was used; not tried against the live service. (H-107, multi-runner setup; rules: KI-76)
+
+<a id="h-108"></a>
+### The same tree is not the same build
+
+- What happened: A bundle reused for an identical tree would have carried the version of the day it was built.
+- Why: The build freezes a version made from the date and a deploy count into the bundle, and the record was named after the tree only.
+- What fixed it: Name the record after the tree and every value the build freezes in.
+- How sure: Found in one setup while the reuse was built; not measured. (H-108, multi-runner setup; rules: KI-77)
 
 ## Slow pipelines
 
@@ -628,6 +644,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: The limit is now 30 minutes. A good start is 1.5 times the slowest recent duration, checked again when the suite grows.
 - How sure: Seen in a real pipeline, one run. The factor of 1.5 is a suggestion, not a measurement. (H-102, multi-runner setup; rules: KI-53)
 
+<a id="h-113"></a>
+### Shell tools that fail on a Windows workstation
+
+- What happened: In Git Bash, git show origin/<branch>:<path> stopped with an unknown revision, and a script that filtered JSON with jq did not run.
+- Why: MSYS path conversion rewrote the argument to origin\<branch>;<path>; it does that for a path that starts with a dot, such as .github/. jq was not installed.
+- What fixed it: MSYS_NO_PATHCONV=1 for that command, or PowerShell or Node. Filter JSON with gh --jq.
+- How sure: Seen in one setup; the path conversion was reproduced with Git for Windows on 28 December 2026. (H-113, multi-runner setup; rules: KI-80, KI-46)
+
 ## Tests
 
 <a id="h-027"></a>
@@ -722,6 +746,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: List the names of all failed tests and run them alone on a fresh database. Only what passes there may be called a fault of the environment.
 - How sure: Seen in a real pipeline. (H-105, multi-runner setup; rules: KI-69)
 
+<a id="h-112"></a>
+### Test parts drift apart after weeks
+
+- What happened: The slowest test part was 10 to 27% above the average part.
+- Why: The table of times was about six weeks old and lacked 41 of 133 test files, which all got the median. Refreshed from the median of 4 full runs, the values were about 1.6 times the old ones, so the target per part that decided the number of parts had to go from 200 to 340.
+- What fixed it: Refresh the whole table from several full runs, count the files without a time, and set the target per part again when the scale changes. The slowest part was then 13% above the average.
+- How sure: Measured, one run after the refresh. The number of runs behind the range before was not recorded. (H-112, multi-runner setup; rules: KI-82)
+
 ## Deploy and release
 
 <a id="h-035"></a>
@@ -796,6 +828,30 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: Take the binaries from packages pinned by the lock file, and check packet loss before raising a limit. After an error ask the platform for its deployments: most failed uploads had created one, all marked as failed while the old version stayed live.
 - How sure: Measured on one machine on one day. The large archive was not tried over the other route. (H-101, one-runner setup; rules: KI-49)
 
+<a id="h-106"></a>
+### A deploy builds again what the pull request built
+
+- What happened: A promotion pull request from an integration branch into the release branch was merged with a merge commit. Its tree was the tree the pull-request run had tested, and the deploy after the merge built and tested it again: 9.8 and 8.1 min, 19.7 and 14.9 runner-minutes.
+- Why: Nothing carried the result and the bundle of the pull-request run to the deploy.
+- What fixed it: The pull-request run packs and uploads the bundle under a name made from the tree and the version, which costs about 19 s. The deploy looks it up, checks it and ships it: 6.3 min and 3.9 runner-minutes. Without the wait for a runner it would have been 3.6 min (simulated).
+- How sure: Measured, two runs before and one after. The value without the runner wait is simulated. (H-106, multi-runner setup; rules: KI-76, KI-77, KI-78, KI-79)
+
+<a id="h-109"></a>
+### A failed lookup blocked the deploy
+
+- What happened: The job that looks for an earlier result failed. The CI job was skipped, and the deploy that needed it was blocked.
+- Why: A job if: without a status function implies success(), so a job that needs a failed job is skipped. Jobs inside a called workflow were skipped as well, and a later job for release notes was skipped when CI was skipped after a hit.
+- What fixed it: The CI job runs on !cancelled() and no hit, so a failed lookup means a full build. The deploy judges the results of CI, of every check and the hit explicitly. Every job of the called workflow and every later job states !cancelled() and judges results itself.
+- How sure: Seen in a real pipeline. (H-109, multi-runner setup; rules: KI-78)
+
+<a id="h-110"></a>
+### A found artifact can be gone at the download
+
+- What happened: An artifact that the lookup found could expire before the deploy downloaded it.
+- Why: Its retention is short, and the deploy can wait for a runner in between.
+- What fixed it: Require that it expires at least 3 h after the lookup, and treat a missing or unreadable expiry as a miss. Once CI was skipped for the hit, a failed download fails the deploy; a re-run looks again.
+- How sure: Found in review. The margin is a choice, not measured. (H-110, multi-runner setup; rules: KI-79)
+
 ## Measuring
 
 <a id="h-039"></a>
@@ -843,3 +899,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: Start and end times had been added by hand.
 - What fixed it: Let a script compute durations from the timestamps of the API. Take the time of the jobs and the time from trigger to end from the same query.
 - How sure: Found by adding the parts before the number was published. (H-081, one-runner setup; rules: KI-73)
+
+<a id="h-111"></a>
+### A faster checkout that the change did not cause
+
+- What happened: A sparse checkout dropped a third of the compressed tree, and checkout went from 27 to 56 s down to 11 s.
+- Why: An unchanged job in the same run also took 11 s, and a control run of the same day without the change took 12 and 28 s. The saving could not be credited to the change.
+- What fixed it: Compare a step saving with an unchanged job of the same run, or with a control run of the same day, before crediting it.
+- How sure: Measured, one run with the change and one control run. (H-111, multi-runner setup; rules: KI-81)
