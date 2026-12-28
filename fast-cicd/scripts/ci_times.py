@@ -32,6 +32,12 @@ keeps the old times of the jobs it did not repeat.
                      5 seconds or more and the jobs around it
   waited             for each job, from its creation to its start. Only the REST API gives the creation of a job:
                      gh api "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?per_page=100" > run.json
+  runners            how many different runners ran the jobs (`runner_name`, REST API only), and the waited
+                     time of all jobs added up. Two runs compare fairly only with these beside them: a run that
+                     had fewer runners can be slower although every job got shorter. A value that is missing for
+                     any job makes the number unknown, and the output names the jobs; it is never guessed. Runners
+                     with a new name for every job (hosted, just-in-time) count once per job: then read
+                     the most jobs at once instead.
 If never more than one job ran at once and a job started only some time after another one had ended, `measure`
 prints a hint about jobs that wait for each other on a single runner. Which job waits for which is inferred from
 the timestamps, or read from the `needs` of a plan. `measure` uses nothing else of a plan.
@@ -144,6 +150,7 @@ class Job(NamedTuple):
     end: datetime
     steps: List[Tuple[str, float]]
     created: Optional[datetime]
+    runner: Optional[str] = None  # runner_name of the REST API; gh run view does not write it
 
     @property
     def seconds(self):
@@ -304,7 +311,9 @@ def load(path):
         elif end < start:
             raise BadInput(f"{path}: job {quote(name)} ends before it starts")
         else:
-            jobs.append(Job(name, conclusion, start, end, timed_steps(item), created))
+            runner = item.get("runner_name")
+            runner = runner.strip() if isinstance(runner, str) and runner.strip() else None
+            jobs.append(Job(name, conclusion, start, end, timed_steps(item), created, runner))
     if unfinished:
         raise BadInput(f"{path}: not finished: {listing(unfinished)}")
     if untimed:
@@ -478,6 +487,18 @@ def waiting_jobs(run, plan, runners):
     }, notes
 
 
+def capacity(jobs):
+    """Different runners and the waited time of all jobs; each None, with the jobs that lack the value, if any does."""
+    no_runner = [job.name for job in jobs if job.runner is None]
+    no_creation = [job.name for job in jobs if job.created is None]
+    return {
+        "runners_used": None if no_runner else len({job.runner for job in jobs}),
+        "jobs_without_runner_name": no_runner,
+        "waited_seconds_total": None if no_creation else sum(job.waited for job in jobs),
+        "jobs_without_creation_time": no_creation,
+    }
+
+
 def measure(run, plan):
     needs, notes = recorded_needs(run, plan) if plan.needs else (None, [])
     source, trigger = trigger_of(run)
@@ -495,6 +516,7 @@ def measure(run, plan):
         "trigger_to_end_seconds": (max(job.end for job in run.jobs) - trigger).total_seconds(),
         "trigger_source": source,
         "idle_seconds": sum(stretch.seconds for stretch in idle),
+        **capacity(run.jobs),
         "idle_stretches": [
             {
                 "seconds": stretch.seconds,
@@ -818,6 +840,27 @@ def waiting_text(result):
     return lines
 
 
+def missing_text(value, missing, every, what):
+    if value is not None:
+        return None
+    if len(missing) == every:
+        return f"unknown, no job has a {what}"
+    return f"unknown, no {what} for {listing(missing)}"
+
+
+def capacity_text(result):
+    every = len(result["jobs"])
+    runners = missing_text(result["runners_used"], result["jobs_without_runner_name"], every, "runner_name")
+    if runners and runners.startswith("unknown, no job"):
+        runners += " (gh run view does not write it; take the file from the REST API)"
+    text = f"runners: {runners or result['runners_used']}"
+    # Without any creation time the file is not from the REST API, and nothing about waiting is shown (as for each job).
+    if len(result["jobs_without_creation_time"]) < every:
+        waited = missing_text(result["waited_seconds_total"], result["jobs_without_creation_time"], every, "creation time")
+        text += f"; waited from creation to start, all jobs together: {waited or long_and_exact(result['waited_seconds_total'])}"
+    return folded(text, "  ")
+
+
 def measure_text(result, waiting=None):
     head = f"{result['file']}: {both(result['wall_minutes'], result['runner_minutes'])}, at most {result['max_concurrency']} jobs at once"
     if result["average_concurrency"] is not None:
@@ -832,6 +875,7 @@ def measure_text(result, waiting=None):
         f"{long_and_exact(result['trigger_to_end_seconds'])}, counted from {TRIGGERS[result['trigger_source']]}"
     )
     lines += idle_text(result)
+    lines.append(capacity_text(result))
     if result["hint"]:
         lines.append(folded("hint: " + result["hint"]["text"], "  "))
     if waiting:

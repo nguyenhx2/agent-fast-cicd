@@ -1508,6 +1508,20 @@
    "used_in": [
     "KI-69"
    ]
+  },
+  {
+   "id": "H-114",
+   "topic": "measuring",
+   "source": "multi-runner",
+   "title": "Slower after a change, with fewer runners",
+   "what": "A promotion run after a change took 16.1 min against 11.2 and 12.2 before, although every job got shorter: runner-minutes 43.2 against 58.8 and 62.3, slowest test part 413 s against 626 and 597.",
+   "why": "6 runners took the jobs, with at most 4 at once, against 9 with at most 7 before. Test parts waited 86 to 559 s for a runner.",
+   "fix": "Report the number of runners and the waited time beside every before and after. ci_times.py measure now prints both from a file of the REST API, and says unknown when a job lacks the value.",
+   "sure": "Measured, two runs before and one after. Why fewer runners were free was not recorded.",
+   "links": [],
+   "used_in": [
+    "KI-83"
+   ]
   }
  ]
 }

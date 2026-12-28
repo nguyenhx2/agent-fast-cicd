@@ -1,7 +1,7 @@
 # Benchmarks
 
-What two private repositories gained with fast-cicd, measured on 26 and 27 December 2026 on their own
-runners. The comparison comes first, the runs behind it follow. Take the values as examples: another
+What two private repositories gained with fast-cicd, measured between 21 and 28 December 2026 on their
+own runners. The comparison comes first, the runs behind it follow. Take the values as examples: another
 repository has other tests and other machines.
 
 **Wait** is the time from the trigger to the end of the last job, taken from GitHub's timestamps.
@@ -169,6 +169,21 @@ One release each. The first one had eight starts in all; the other five came fro
 were the first start. The second release was green at its first start. It was smaller and had no database migration, so this is no clean
 comparison. The local round found two faults that CI would have reported, both with the one-line
 checks of the workflow file, which take under a minute.
+
+### A promotion run with fewer runners
+
+The same pipeline for a promotion pull request, before and after a change that made every job shorter.
+
+| Run | Wait | Runner time | Slowest test part |
+|---|---|---|---|
+| Before | 11.2 min | 58.8 min | 626 s |
+| Before | 12.2 min | 62.3 min | 597 s |
+| After | 16.1 min | 43.2 min | 413 s |
+
+Before, 9 different runners took the jobs, with at most 7 at once. After, 6 runners, with at most 4 at
+once, and test parts waited 86 to 559 s for a runner. Every job got shorter and the wait still grew;
+without the runner count beside it, the comparison would blame the change. Why fewer runners were free
+was not recorded.
 
 ## What did not help
 

@@ -12,8 +12,8 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | [Runners and caches](#runners-and-caches) | 19 |
 | [Tests](#tests) | 12 |
 | [Deploy and release](#deploy-and-release) | 9 |
-| [Measuring](#measuring) | 6 |
-| Total | 105 |
+| [Measuring](#measuring) | 7 |
+| Total | 106 |
 
 ## A pipeline that ends green wrongly
 
@@ -843,3 +843,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: Start and end times had been added by hand.
 - What fixed it: Let a script compute durations from the timestamps of the API. Take the time of the jobs and the time from trigger to end from the same query.
 - How sure: Found by adding the parts before the number was published. (H-081, one-runner setup; rules: KI-73)
+
+<a id="h-114"></a>
+### Slower after a change, with fewer runners
+
+- What happened: A promotion run after a change took 16.1 min against 11.2 and 12.2 before, although every job got shorter: runner-minutes 43.2 against 58.8 and 62.3, slowest test part 413 s against 626 and 597.
+- Why: 6 runners took the jobs, with at most 4 at once, against 9 with at most 7 before. Test parts waited 86 to 559 s for a runner.
+- What fixed it: Report the number of runners and the waited time beside every before and after. ci_times.py measure now prints both from a file of the REST API, and says unknown when a job lacks the value.
+- How sure: Measured, two runs before and one after. Why fewer runners were free was not recorded. (H-114, multi-runner setup; rules: KI-83)

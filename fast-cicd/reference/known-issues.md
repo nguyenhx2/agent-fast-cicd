@@ -14,8 +14,8 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | Wrong green | 30 |
 | Slow for a reason nobody had looked for | 20 |
 | Runners, containers, concurrency | 19 |
-| Measuring and estimating | 5 |
-| Total | 74 |
+| Measuring and estimating | 6 |
+| Total | 75 |
 
 ## Wrong green
 
@@ -110,6 +110,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-72 | A long job starts late and is the last to end | GitHub has no job priority, only `needs`, and does not hand out waiting jobs in the order of the queue. In three runs long jobs waited 12 to 23 min while jobs queued later went first | Let short jobs wait for a quick job, so that the long ones are queued first: 34 to 36 min in three runs, against 39.5 in one run before. It decides the first wave only. In a simulation it cost 1 to 3 min for small changes, so simulate your own pipeline first | rule, `reference/optimise.md` |
 | KI-73 | A reported duration is wrong | Start and end times were added by hand | A script computes durations from the API's timestamps; the time of the jobs and the time from trigger to end come from the same query; a stated sum is checked against its parts | `ci_times.py measure` |
 | KI-74 | A cause is written down that the data rule out | The explanation sounds right and nobody checks it against the way the number was made | State a cause only when the data support it; otherwise say that the reason was not recorded | rule, `SKILL.md` |
+| KI-83 | A change seems to make the run slower although every job got shorter | The run after the change had fewer runners: 6 with at most 4 jobs at once, against 9 with at most 7 before. Wall time went from 11.2 and 12.2 to 16.1 min while runner-minutes fell from 58.8 and 62.3 to 43.2, and test parts waited 86 to 559 s for a runner | Put the number of runners and the waited time beside every before and after; repeat the run when they differ | `ci_times.py measure` (runners and waited time from a file of the REST API, unknown when missing), rule in `reference/optimise.md` |
 
 ## Considered and dropped, with the reason
 
