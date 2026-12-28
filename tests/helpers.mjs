@@ -69,7 +69,9 @@ export function run(script, args = [], { cwd, env = {}, input } = {}) {
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
     child.stderr.on("data", (chunk) => (stderr += chunk));
-    child.stdin.end(input ?? "");
+    // A script may end before it has read its input (EPIPE). Its exit code and output are what the tests judge.
+    child.stdin.on("error", () => {});
+    child.stdin.end(input);
     child.on("close", (code) => {
       const line = stdout.split("\n").filter((text) => /^FAST_CICD_[A-Z]+ \{/.test(text)).pop();
       resolve({ code, stdout, stderr, data: line ? JSON.parse(line.slice(line.indexOf(" ") + 1)) : null });

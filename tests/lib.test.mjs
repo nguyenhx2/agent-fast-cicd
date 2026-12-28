@@ -198,3 +198,8 @@ test("--help prints how to use each script and never ends green", async () => {
     }
   }
 });
+
+test("the test runner itself: a script that ends without reading its input does not crash the test", async () => {
+  const result = await run("plan.mjs", ["--help"], { input: "x".repeat(1 << 24) });
+  assert.equal(result.code, 2);
+});
