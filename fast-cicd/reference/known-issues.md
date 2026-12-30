@@ -13,9 +13,9 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | --- | --- |
 | Wrong green | 33 |
 | Slow for a reason nobody had looked for | 21 |
-| Runners, containers, concurrency | 21 |
+| Runners, containers, concurrency | 22 |
 | Measuring and estimating | 7 |
-| Total | 82 |
+| Total | 83 |
 
 ## Wrong green
 
@@ -106,6 +106,7 @@ problem; "rule" means it is an instruction to follow, with no script behind it.
 | KI-68 | A test that stops a program with Ctrl+C (SIGINT) passes alone and always fails in the job; it looks flaky | A script starts it with `&`. A shell without job control sets SIGINT to "ignore" for background commands, and every program below inherits that | Run commands side by side with `tasks.mjs`, which starts them with the usual signals. Otherwise keep that group in the foreground | `tasks.mjs`, tests/tasks.test.mjs |
 | KI-79 | A deploy that reuses an artifact fails at the download | The artifact existed at the lookup and expired before the download: short retention, and the deploy waited for a runner | Require that it expires at least a margin after the lookup (3 h in one setup); a missing or unreadable `expires_at` is a miss. Download by run id with `actions: read`. Once CI was skipped for the hit, a failed download fails the deploy and does not build; a re-run looks again | rule, `reference/cd.md` |
 | KI-80 | `git show origin/<branch>:.github/...` fails in Git Bash with an unknown revision `origin\<branch>;.github\...` | MSYS path conversion takes the argument for a list of paths and rewrites it for a Windows program. Reproduced with a path that starts with a dot | `MSYS_NO_PATHCONV=1` for that command, or run it from PowerShell or Node | rule |
+| KI-84 | All tests of a job have passed, and the job still hangs until its time limit | `actions/upload-artifact` had sent the whole file and then waited for the service to close the artifact (`FinalizeArtifact`, "Request timeout", "attempt 1 of 5"). In one case the tests took 18 min and the upload hung for 71 more, until the job limit of 90 min. Others report the same message ([issue 531](https://github.com/actions/upload-artifact/issues/531)) | A `timeout-minutes` of a few minutes on every upload step, above the normal time of that upload. An upload that nothing depends on may also have `continue-on-error: true`; one that a later job reads must fail. Run the failed job again; a second upload under the same name inside the same job can be refused with 409 ([issue 839](https://github.com/actions/upload-artifact/issues/839)) | templates (the upload of the passed-tree record); otherwise a rule |
 
 ## Measuring and estimating
 

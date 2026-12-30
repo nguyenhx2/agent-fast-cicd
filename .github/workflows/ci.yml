@@ -157,7 +157,10 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: node fast-cicd/scripts/gate.mjs --evidence fast-cicd-evidence.json
       # Lets a later push of exactly this tree skip the jobs that passed here.
+      # An upload can hang after the last byte (KI-84). Without the record nothing is reused, so it may fail.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 3
+        continue-on-error: true
         with:
           name: ${{ steps.gate.outputs.evidence }}
           path: fast-cicd-evidence.json

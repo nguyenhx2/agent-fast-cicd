@@ -65,19 +65,19 @@ Ví dụ với một cấu hình thường gặp:
 
 ## Các kịch bản đã cover
 
-[Nhật ký tình huống](docs/HISTORY.md) ghi 116 trường hợp, lấy từ pipeline thật, từ các bài test và từ những sự cố đã công bố:
+[Nhật ký tình huống](docs/HISTORY.md) ghi 117 trường hợp, lấy từ pipeline thật, từ các bài test và từ những sự cố đã công bố:
 
 | Chủ đề | Số trường hợp | Cách skill xử lý |
 |---|---|---|
 | Pipeline báo đạt sai | 33 | một gate duy nhất, lượt quét phải chứng minh đã đọc những gì, audit chính workflow |
 | Pipeline chạy chậm | 28 | đo, tìm đúng nguyên nhân, chỉ chạy những gì thay đổi cần đến |
-| Runner và cache | 21 | runner không đứng không, không tải lặp lại, không dùng nhầm đồ cũ của lần chạy trước |
+| Runner và cache | 22 | runner không đứng không, không tải lặp lại, không dùng nhầm đồ cũ của lần chạy trước |
 | Test | 14 | chia thành các phần dài bằng nhau, chứng minh mỗi file đã chạy đúng một lần |
 | Deploy và phát hành | 12 | có người duyệt, commit đã qua CI, đọc lại kết quả để xác nhận |
 | Đo đạc | 8 | chỉ dùng thời gian đã ghi lại, không báo ước tính như kết quả thật |
-| Tổng cộng | 116 | |
+| Tổng cộng | 117 | |
 
-Từ đó skill rút ra 82 [sự cố đã biết](fast-cicd/reference/known-issues.md), mỗi sự cố có dấu hiệu, nguyên nhân và cách sửa. 47 sự cố được script, template hoặc test chặn sẵn, số còn lại là quy tắc agent phải theo. Dưới đây là các trường hợp hay gặp nhất.
+Từ đó skill rút ra 83 [sự cố đã biết](fast-cicd/reference/known-issues.md), mỗi sự cố có dấu hiệu, nguyên nhân và cách sửa. 48 sự cố được script, template hoặc test chặn sẵn, số còn lại là quy tắc agent phải theo. Dưới đây là các trường hợp hay gặp nhất.
 
 ### Thời gian mất ở đâu
 

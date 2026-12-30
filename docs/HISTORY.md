@@ -9,11 +9,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | --- | --- |
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 33 |
 | [Slow pipelines](#slow-pipelines) | 28 |
-| [Runners and caches](#runners-and-caches) | 21 |
+| [Runners and caches](#runners-and-caches) | 22 |
 | [Tests](#tests) | 14 |
 | [Deploy and release](#deploy-and-release) | 12 |
 | [Measuring](#measuring) | 8 |
-| Total | 116 |
+| Total | 117 |
 
 ## A pipeline that ends green wrongly
 
@@ -659,6 +659,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: The folder was made before the first task and never removed. Its name was the process id, which the system uses again.
 - What fixed it: Each run gets a folder with a new name, made with the first log. It is removed when every task has passed, and stays after a failure. --logs keeps it always.
 - How sure: Counted on one machine. A test covers a passed, a refused and two failed runs. (H-115, tests of this repository)
+
+<a id="h-117"></a>
+### The tests had passed, the upload hung for 71 minutes
+
+- What happened: A test job passed all its tests in 18 minutes. The upload of its results then hung for 71 minutes, until the job limit of 90 minutes stopped it.
+- Why: The file had been sent. The action was waiting for the service to close the artifact, and its first of five attempts ended with a request timeout. Why the service did not answer is not known.
+- What fixed it: Running only the failed job again was enough. The templates now limit the upload step to 3 minutes, and a failed upload of the passed-tree record no longer makes the run red.
+- How sure: Seen once in a real pipeline. Public reports show the same message. The time limit has not yet been seen to end such a hang. (H-117, multi-runner setup; rules: KI-84; <https://github.com/actions/upload-artifact/issues/531>; <https://github.com/actions/upload-artifact/issues/839>)
 
 ## Tests
 

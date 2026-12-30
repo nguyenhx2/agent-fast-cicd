@@ -1664,6 +1664,23 @@
    "used_in": [
     "KI-69"
    ]
+  },
+  {
+   "id": "H-117",
+   "topic": "runners-caches",
+   "source": "multi-runner",
+   "title": "The tests had passed, the upload hung for 71 minutes",
+   "what": "A test job passed all its tests in 18 minutes. The upload of its results then hung for 71 minutes, until the job limit of 90 minutes stopped it.",
+   "why": "The file had been sent. The action was waiting for the service to close the artifact, and its first of five attempts ended with a request timeout. Why the service did not answer is not known.",
+   "fix": "Running only the failed job again was enough. The templates now limit the upload step to 3 minutes, and a failed upload of the passed-tree record no longer makes the run red.",
+   "sure": "Seen once in a real pipeline. Public reports show the same message. The time limit has not yet been seen to end such a hang.",
+   "links": [
+    "https://github.com/actions/upload-artifact/issues/531",
+    "https://github.com/actions/upload-artifact/issues/839"
+   ],
+   "used_in": [
+    "KI-84"
+   ]
   }
  ]
 }

@@ -65,19 +65,19 @@ An example with a typical configuration:
 
 ## Scenarios covered
 
-The [case log](docs/HISTORY.md) holds 116 cases from real pipelines, tests and public incidents:
+The [case log](docs/HISTORY.md) holds 117 cases from real pipelines, tests and public incidents:
 
 | Topic | Cases | How the skill handles it |
 |---|---|---|
 | A pipeline passes wrongly | 33 | one gate, scans that prove what they read, an audit of the workflow |
 | Slow pipelines | 28 | measure, name the cause, run only what the change needs |
-| Runners and caches | 21 | no idle runner, no repeated downloads, nothing left over from earlier runs |
+| Runners and caches | 22 | no idle runner, no repeated downloads, nothing left over from earlier runs |
 | Tests | 14 | parts of equal length, and proof that each file ran once |
 | Deploy and release | 12 | approval, a commit that passed CI, the result read back |
 | Measuring | 8 | recorded times only; an estimate is never reported as a result |
-| Total | 116 | |
+| Total | 117 | |
 
-They led to 82 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 47 of them, and the rest are rules the agent follows. These are the most common ones.
+They led to 83 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 48 of them, and the rest are rules the agent follows. These are the most common ones.
 
 ### Where time is lost
 
