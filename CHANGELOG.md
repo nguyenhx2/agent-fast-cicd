@@ -2,6 +2,25 @@
 
 Releases of `agent-fast-cicd` and its skill `fast-cicd`, newest first.
 
+## 0.1.2 - 2026-12-30
+
+Update from 0.1.1 if your pipeline reuses the result of a tested pull request (`plan.mjs`).
+
+- Security: a push to the main branch could skip its tests on the word of a pull request into another
+  branch whose workflow file had been edited, and a deploy that asks for a green run accepted that. It
+  took write access to the repository; no use of it is known. `plan.mjs` now checks which branch the
+  pull request went into (KI-76).
+- To update a pipeline that exists, copy the new `plan.mjs` and `tasks.mjs` and give the plan job
+  `pull-requests: read`, as in the templates. Where the plan cannot read the pull requests, it runs
+  the tests again and says so in the summary.
+- `ci_times.py measure` shows how many runners took the jobs and how long the jobs waited, so that a
+  run with fewer runners is not mistaken for a slower pipeline (KI-83).
+- `tasks.mjs` keeps its logs only when a task has failed, and never mixes the logs of two runs.
+  `--logs` keeps them always.
+- New advice: ship the bundle that the pull request has built and tested, test a joined branch before
+  the first push, time limits with room for a busy machine, and reading a red local test run.
+- The case log grew from 101 to 116 cases, the known issues from 73 to 82.
+
 ## 0.1.1 - 2026-12-27
 
 - Every script answers `--help`. It ends with exit code 2, so that a step that only prints the help is

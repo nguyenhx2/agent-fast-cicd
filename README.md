@@ -65,17 +65,17 @@ An example with a typical configuration:
 
 ## Scenarios covered
 
-The [case log](docs/HISTORY.md) holds 114 cases from real pipelines, tests and public incidents:
+The [case log](docs/HISTORY.md) holds 116 cases from real pipelines, tests and public incidents:
 
 | Topic | Cases | How the skill handles it |
 |---|---|---|
 | A pipeline passes wrongly | 33 | one gate, scans that prove what they read, an audit of the workflow |
 | Slow pipelines | 28 | measure, name the cause, run only what the change needs |
-| Runners and caches | 20 | no idle runner, no repeated downloads, nothing left over from earlier runs |
-| Tests | 13 | parts of equal length, and proof that each file ran once |
+| Runners and caches | 21 | no idle runner, no repeated downloads, nothing left over from earlier runs |
+| Tests | 14 | parts of equal length, and proof that each file ran once |
 | Deploy and release | 12 | approval, a commit that passed CI, the result read back |
 | Measuring | 8 | recorded times only; an estimate is never reported as a result |
-| Total | 114 | |
+| Total | 116 | |
 
 They led to 82 [known issues](fast-cicd/reference/known-issues.md) with symptom, cause and fix. Scripts, templates or tests guard against 47 of them, and the rest are rules the agent follows. These are the most common ones.
 
@@ -145,11 +145,11 @@ As a plugin, inside Claude Code:
 Or download the zip from the [latest release](https://github.com/nguyenhx2/agent-fast-cicd/releases/latest) and unpack it into your skills folder:
 
 ```bash
-unzip fast-cicd-0.1.1.zip -d ~/.claude/skills/
+unzip fast-cicd-0.1.2.zip -d ~/.claude/skills/
 ```
 
 ```powershell
-Expand-Archive fast-cicd-0.1.1.zip -DestinationPath $HOME\.claude\skills\
+Expand-Archive fast-cicd-0.1.2.zip -DestinationPath $HOME\.claude\skills\
 ```
 
 You need Claude Code, Git, Node.js 20 or newer and Python 3.9 or newer. Reading recorded runs needs the GitHub CLI. The scans need Docker or Podman; the secret scan also works with an installed gitleaks.

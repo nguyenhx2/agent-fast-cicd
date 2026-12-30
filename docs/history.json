@@ -1638,6 +1638,32 @@
    "used_in": [
     "KI-83"
    ]
+  },
+  {
+   "id": "H-115",
+   "topic": "runners-caches",
+   "source": "own-tests",
+   "title": "Logs of two runs in one folder",
+   "what": "tasks.mjs left a log folder in the temporary folder after every run. After two days of work there were about 1,300, and one of them held the logs of two different runs.",
+   "why": "The folder was made before the first task and never removed. Its name was the process id, which the system uses again.",
+   "fix": "Each run gets a folder with a new name, made with the first log. It is removed when every task has passed, and stays after a failure. --logs keeps it always.",
+   "sure": "Counted on one machine. A test covers a passed, a refused and two failed runs.",
+   "links": [],
+   "used_in": []
+  },
+  {
+   "id": "H-116",
+   "topic": "tests",
+   "source": "own-tests",
+   "title": "One red test on macOS that no change explained",
+   "what": "A test of the gate failed once on a hosted macOS runner with write EPIPE. The change had not touched the gate.",
+   "why": "The test helper wrote to the input of the script and did not handle the error that follows when the script has already closed it.",
+   "fix": "The job was not simply repeated. The error was reproduced with a script that ends without reading its input, and the helper now handles it. Exit code and output decide the test as before.",
+   "sure": "Reproduced on Windows. Why the input was closed so early in that run is not known.",
+   "links": [],
+   "used_in": [
+    "KI-69"
+   ]
   }
  ]
 }

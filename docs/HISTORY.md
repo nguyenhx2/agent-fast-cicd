@@ -9,11 +9,11 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 | --- | --- |
 | [A pipeline that ends green wrongly](#a-pipeline-that-ends-green-wrongly) | 33 |
 | [Slow pipelines](#slow-pipelines) | 28 |
-| [Runners and caches](#runners-and-caches) | 20 |
-| [Tests](#tests) | 13 |
+| [Runners and caches](#runners-and-caches) | 21 |
+| [Tests](#tests) | 14 |
 | [Deploy and release](#deploy-and-release) | 12 |
 | [Measuring](#measuring) | 8 |
-| Total | 114 |
+| Total | 116 |
 
 ## A pipeline that ends green wrongly
 
@@ -652,6 +652,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - What fixed it: MSYS_NO_PATHCONV=1 for that command, or PowerShell or Node. Filter JSON with gh --jq.
 - How sure: Seen in one setup; the path conversion was reproduced with Git for Windows on 28 December 2026. (H-113, multi-runner setup; rules: KI-80, KI-46)
 
+<a id="h-115"></a>
+### Logs of two runs in one folder
+
+- What happened: tasks.mjs left a log folder in the temporary folder after every run. After two days of work there were about 1,300, and one of them held the logs of two different runs.
+- Why: The folder was made before the first task and never removed. Its name was the process id, which the system uses again.
+- What fixed it: Each run gets a folder with a new name, made with the first log. It is removed when every task has passed, and stays after a failure. --logs keeps it always.
+- How sure: Counted on one machine. A test covers a passed, a refused and two failed runs. (H-115, tests of this repository)
+
 ## Tests
 
 <a id="h-027"></a>
@@ -753,6 +761,14 @@ This page is written by `tools/history.py` from [history.json](history.json); do
 - Why: The table of times was about six weeks old and lacked nearly a third of the test files, which all got the median. Refreshed from the median of 4 full runs, the values were about 1.6 times the old ones, so the target per part that decided the number of parts had to go from 200 to 340.
 - What fixed it: Refresh the whole table from several full runs, count the files without a time, and set the target per part again when the scale changes. The slowest part was then 13% above the average.
 - How sure: Measured, one run after the refresh. The number of runs behind the range before was not recorded. (H-112, multi-runner setup; rules: KI-82)
+
+<a id="h-116"></a>
+### One red test on macOS that no change explained
+
+- What happened: A test of the gate failed once on a hosted macOS runner with write EPIPE. The change had not touched the gate.
+- Why: The test helper wrote to the input of the script and did not handle the error that follows when the script has already closed it.
+- What fixed it: The job was not simply repeated. The error was reproduced with a script that ends without reading its input, and the helper now handles it. Exit code and output decide the test as before.
+- How sure: Reproduced on Windows. Why the input was closed so early in that run is not known. (H-116, tests of this repository; rules: KI-69)
 
 ## Deploy and release
 
