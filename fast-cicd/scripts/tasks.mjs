@@ -19,9 +19,10 @@
 //     finish, so one run reports every failure;
 //   - after a task succeeds, each path it declared as written must exist, so a wrong declaration fails.
 // Output: one line for a passed task, the last lines of the log for a failed one, a table in the job
-// summary, and one FAST_CICD_TASKS line for programs. The full logs are kept in a folder.
+// summary, and one FAST_CICD_TASKS line for programs. When a task fails, the full logs of the run stay in
+// a temporary folder that the output names; --logs <folder> keeps them after every run.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { die, hidesFailure, machineLine, parseArgs, writeSummary } from "./lib.mjs";
@@ -117,8 +118,13 @@ if (tasks.length === 0) {
   process.exit(0);
 }
 
-const logDir = options.logs ?? join(process.env.RUNNER_TEMP ?? tmpdir(), `fast-cicd-tasks-${process.pid}`);
-mkdirSync(logDir, { recursive: true });
+// Made with the first log, so a run that is refused leaves no folder behind.
+let logDir = null;
+function logFile(name) {
+  if (!logDir && options.logs) mkdirSync((logDir = options.logs), { recursive: true });
+  logDir ??= mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "fast-cicd-tasks-"));
+  return join(logDir, name);
+}
 const started = Date.now();
 // Old output must not stand in for a build that wrote nothing: inside CI the declared outputs of the
 // selected tasks are deleted first. Deleting is the dangerous part, so every path is checked before
@@ -210,7 +216,7 @@ function execute(task) {
     child.on("close", (code) => {
       entry.seconds = Math.round((Date.now() - begun) / 100) / 10;
       const text = Buffer.concat(chunks).toString("utf8").trimEnd();
-      entry.log = join(logDir, `${String(tasks.indexOf(task) + 1).padStart(2, "0")}-${task.name.replace(/[^A-Za-z0-9_.-]+/g, "_")}.log`);
+      entry.log = logFile(`${String(tasks.indexOf(task) + 1).padStart(2, "0")}-${task.name.replace(/[^A-Za-z0-9_.-]+/g, "_")}.log`);
       writeFileSync(entry.log, `${text}\n`);
       const missing = code === 0 ? task.writes.filter((path) => !existsSync(path)) : [];
       entry.status = code === 0 && missing.length === 0 ? "passed" : "failed";
@@ -268,7 +274,11 @@ for (let changed = true; changed; ) {
 const wall = Math.round((Date.now() - started) / 100) / 10;
 const results = tasks.map((task) => ({ name: task.name, ...state.get(task.name) }));
 const ok = results.every((result) => result.status === "passed");
-const table = ["### Tasks", "", "| Task | Result | Seconds |", "|---|---|---|", ...results.map((result) => `| ${result.name} | ${result.status}${result.why ? ` (${result.why})` : ""} | ${result.seconds} |`), "", `Wall clock ${wall}s, sum of the tasks ${Math.round(results.reduce((sum, result) => sum + result.seconds, 0) * 10) / 10}s. Logs: ${logDir}`].join("\n");
+if (ok && !options.logs && logDir) {
+  rmSync(logDir, { recursive: true, force: true, maxRetries: 5 });
+  logDir = null;
+}
+const table = ["### Tasks", "", "| Task | Result | Seconds |", "|---|---|---|", ...results.map((result) => `| ${result.name} | ${result.status}${result.why ? ` (${result.why})` : ""} | ${result.seconds} |`), "", `Wall clock ${wall}s, sum of the tasks ${Math.round(results.reduce((sum, result) => sum + result.seconds, 0) * 10) / 10}s.${logDir ? ` Logs: ${logDir}` : ""}`].join("\n");
 writeSummary(table);
 if (!ok || options.verbose) console.log(table);
 machineLine("TASKS", { ok, wallSeconds: wall, tasks: results.map(({ name, status, seconds, why }) => ({ name, status, seconds, why })) });

@@ -2,7 +2,7 @@
 // that did not run.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -377,4 +377,26 @@ test("a task gets Ctrl+C as usual, also when tasks.mjs itself runs behind &", { 
   assert.match(behind("sh probe.sh").stdout, /ignored/, "the trap itself");
   behind('node "$KIT" --config tasks.json --logs logs');
   assert.equal(readFileSync(join(dir, "logs", "01-probe.log"), "utf8").trim(), "stopped");
+});
+
+test("without --logs only a failed run leaves its logs, each run in a folder of its own", async (t) => {
+  const space = workspace(t);
+  const temp = join(space.dir, "temp");
+  mkdirSync(temp);
+  const start = (tasks) => {
+    writeFileSync(join(space.dir, "tasks.json"), JSON.stringify({ tasks }));
+    return run("tasks.mjs", ["--config", "tasks.json"], { cwd: space.dir, env: { RUNNER_TEMP: temp } });
+  };
+  assert.equal((await start([step("fine", "say:3")])).code, 0);
+  assert.equal((await start([step("lost", "", { after: ["nobody"] })])).code, 2);
+  assert.deepEqual(readdirSync(temp), [], "a passed run and a refused one leave nothing");
+  for (const count of [1, 2]) {
+    const result = await start([step("fine"), step("bad", "say:100 exit:3")]);
+    assert.equal(result.code, 1);
+    const folders = readdirSync(temp);
+    assert.equal(folders.length, count);
+    const named = /Logs: (.*)$/m.exec(result.stdout)[1].trim();
+    assert.deepEqual(readdirSync(named).sort(), ["01-fine.log", "02-bad.log"]);
+    assert.match(readFileSync(join(named, "02-bad.log"), "utf8"), /^bad line 1$/m);
+  }
 });

@@ -11,11 +11,18 @@ const fake = (extra = {}) => ({ FAST_CICD_DOCKER: FAKE_ENGINE, ...extra });
 
 describe("tasks: what a task declares is what counts", () => {
   let repo;
-  before(() => (repo = new Repo()));
-  after(() => repo.remove());
+  let logs; // of the runs that fail here on purpose
+  before(() => {
+    repo = new Repo();
+    logs = mkdtempSync(join(tmpdir(), "fast-cicd-review-"));
+  });
+  after(() => {
+    repo.remove();
+    rmSync(logs, { recursive: true, force: true, maxRetries: 5 });
+  });
   const tasks = (list, args = [], env = {}) => {
     repo.write(".github/fast-cicd.tasks.json", JSON.stringify({ tasks: list }));
-    return run("tasks.mjs", args, { cwd: repo.dir, env });
+    return run("tasks.mjs", args, { cwd: repo.dir, env: { RUNNER_TEMP: logs, ...env } });
   };
   const node = (code) => `node -e "${code}"`;
 

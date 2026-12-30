@@ -123,12 +123,14 @@ describe("plan: push compared with the last commit that passed", () => {
   });
 
   test("outputs for the workflow: run list with commas, plan as JSON", async () => {
-    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const { join } = await import("node:path");
-    const file = join(mkdtempSync(join(tmpdir(), "fast-cicd-out-")), "out");
+    const dir = mkdtempSync(join(tmpdir(), "fast-cicd-out-"));
+    const file = join(dir, "out");
     await run("plan.mjs", [], { cwd: repo.dir, env: pushEnv(api, { GITHUB_OUTPUT: file }) });
     const out = readFileSync(file, "utf8");
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
     assert.match(out, /^run=,web,$/m);
     assert.match(out, /^full=false$/m);
     assert.equal(JSON.parse(/^plan=(.*)$/m.exec(out)[1]).jobs.web.run, true);
