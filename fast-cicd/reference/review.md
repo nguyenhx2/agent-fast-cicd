@@ -35,6 +35,10 @@ read. Without the kit in the repository, run the scripts from the skill folder a
   without `pipefail`, an exit code read from the wrong command. Each can turn a failure into a pass.
 - Caches and kept workspaces. Can a kept file make a check pass on stale input (KI-15, KI-16)?
   Can a pull request write something a later run reads (KI-61)?
+- Reuse of an earlier result, in a script of the repository's own too. Does it check the base branch
+  of the pull request behind the run? Workflow path, success, repository and tree are not enough: a
+  pull request into another base runs the workflow file of that base (KI-76). `doubtAbout` in
+  `plan.mjs` is the check to port.
 - Tests that cannot fail. A suite that guards a protection needs a negative control: switch
   the protection off, the suite must go red, restore, run again (KI-20).
 - Shards. Is there a final proof that every test file ran once (KI-17)?
@@ -55,6 +59,7 @@ on a branch, and record each as: case, expected, result, where (local or runner)
 | A file in a path no lane knows | Everything runs |
 | A force push | Everything runs, whole history scanned |
 | A passed-tree record from a fork, another workflow or a failed run | Not reused |
+| A passed run of a pull request from the same commit into another branch | Not reused |
 | A made-up secret added in one commit and removed in the next | Secret scan red, value not printed |
 | A made-up secret only in the resolution of a merge commit | Secret scan red |
 | A scan pointed at a range or tree it cannot read | Red, with the count that is missing |
