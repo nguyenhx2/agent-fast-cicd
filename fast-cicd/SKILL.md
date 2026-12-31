@@ -19,14 +19,14 @@ when_to_use: >-
 argument-hint: "[create|optimise|review] [workflow file or run ids]"
 compatibility: "Claude Code. Scripts: Node.js 20+ (no packages), Git; ci_times.py: Python 3.9+ (standard library) and the GitHub CLI to fetch runs; scans: Docker or Podman with Linux containers, or a native gitleaks. Windows, macOS, Linux."
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
   updated: "2026-12-27"
   github-facts-verified: "2026-12-27"
 ---
 
 # fast-cicd
 
-Skill v0.1.2. Answer in the user's language; these instructions stay in English.
+Skill v0.1.3. Answer in the user's language; these instructions stay in English.
 
 ## Goal
 

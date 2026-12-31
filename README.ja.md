@@ -145,11 +145,11 @@ AIは数分でコードを書きますが、リリースは今も遅いままで
 または、[最新リリース](https://github.com/nguyenhx2/agent-fast-cicd/releases/latest)のzipをダウンロードし、スキルのフォルダーに展開します。
 
 ```bash
-unzip fast-cicd-0.1.2.zip -d ~/.claude/skills/
+unzip fast-cicd-0.1.3.zip -d ~/.claude/skills/
 ```
 
 ```powershell
-Expand-Archive fast-cicd-0.1.2.zip -DestinationPath $HOME\.claude\skills\
+Expand-Archive fast-cicd-0.1.3.zip -DestinationPath $HOME\.claude\skills\
 ```
 
 必要なものは、Claude Code、Git、Node.js 20以降、Python 3.9以降です。過去の実行記録を読むにはGitHub CLIが必要です。スキャンにはDockerまたはPodmanが必要ですが、シークレットスキャンはインストール済みのgitleaksでも動きます。

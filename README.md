@@ -145,11 +145,11 @@ As a plugin, inside Claude Code:
 Or download the zip from the [latest release](https://github.com/nguyenhx2/agent-fast-cicd/releases/latest) and unpack it into your skills folder:
 
 ```bash
-unzip fast-cicd-0.1.2.zip -d ~/.claude/skills/
+unzip fast-cicd-0.1.3.zip -d ~/.claude/skills/
 ```
 
 ```powershell
-Expand-Archive fast-cicd-0.1.2.zip -DestinationPath $HOME\.claude\skills\
+Expand-Archive fast-cicd-0.1.3.zip -DestinationPath $HOME\.claude\skills\
 ```
 
 You need Claude Code, Git, Node.js 20 or newer and Python 3.9 or newer. Reading recorded runs needs the GitHub CLI. The scans need Docker or Podman; the secret scan also works with an installed gitleaks.

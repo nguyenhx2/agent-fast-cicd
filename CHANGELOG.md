@@ -2,6 +2,17 @@
 
 Releases of `agent-fast-cicd` and its skill `fast-cicd`, newest first.
 
+## 0.1.3 - 2026-12-31
+
+- The templates limit the upload of the passed-tree record to 3 minutes, and a failed upload of it no
+  longer makes the run red. An upload can hang after the last byte until the job limit ends it
+  (KI-84). Without the record the next push runs its tests again.
+- To update a pipeline that exists, add `timeout-minutes: 3` and `continue-on-error: true` to that
+  upload step, as in the templates. The scripts have not changed since 0.1.2.
+- Review mode asks which branch a reused pull-request run was for, in a script of the repository's own
+  too, and counts only the jobs and steps that succeeded in that run.
+- The case log grew from 116 to 117 cases, the known issues from 82 to 83.
+
 ## 0.1.2 - 2026-12-30
 
 Update from 0.1.1 if your pipeline reuses the result of a tested pull request (`plan.mjs`).

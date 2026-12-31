@@ -145,11 +145,11 @@ Cài dạng plugin, ngay trong Claude Code:
 Hoặc tải file zip ở [bản phát hành mới nhất](https://github.com/nguyenhx2/agent-fast-cicd/releases/latest) rồi giải nén vào thư mục skill:
 
 ```bash
-unzip fast-cicd-0.1.2.zip -d ~/.claude/skills/
+unzip fast-cicd-0.1.3.zip -d ~/.claude/skills/
 ```
 
 ```powershell
-Expand-Archive fast-cicd-0.1.2.zip -DestinationPath $HOME\.claude\skills\
+Expand-Archive fast-cicd-0.1.3.zip -DestinationPath $HOME\.claude\skills\
 ```
 
 Cần có Claude Code, Git, Node.js 20 trở lên và Python 3.9 trở lên. Muốn đọc các lần chạy đã ghi lại thì cần GitHub CLI. Các lượt quét cần Docker hoặc Podman, riêng quét secret thì dùng gitleaks cài sẵn cũng được.
